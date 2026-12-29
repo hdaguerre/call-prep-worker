@@ -3,18 +3,23 @@
 // of domains is one KV list call with no per-domain reads.
 import type { Brief } from "./brief";
 
-export type RunSummary = { key: string; createdAt: string; score: number; kind: Brief["fit"]["kind"] };
-export type DomainSummary = { host: string; createdAt: string; score: number; kind: Brief["fit"]["kind"]; runs: number };
+export type RunBy = "owner" | "visitor";
+export type RunSummary = { key: string; createdAt: string; score: number; kind: Brief["fit"]["kind"]; by: RunBy };
+export type DomainSummary = { host: string; createdAt: string; score: number; kind: Brief["fit"]["kind"]; by: RunBy; runs: number };
 
-const RUN_KEY = /^run:[a-z0-9.-]+:\d{13}$/;
+const RUN_KEY = /^run:[a-z0-9.-]+:\d{13}(-[0-9a-f]{6})?$/; // the suffix arrived later; older runs lack it
 const MAX_TIME = 9_999_999_999_999;
 
-// KV lists keys in ascending order, so an inverted timestamp puts the newest run first.
-const runKey = (host: string, at: number) => `run:${host}:${String(MAX_TIME - at).padStart(13, "0")}`;
+// KV lists keys in ascending order, so an inverted timestamp puts the newest run first. The random suffix keeps
+// two runs saved in the same millisecond from overwriting each other.
+const runKey = (host: string, at: number) => {
+  const suffix = [...crypto.getRandomValues(new Uint8Array(3))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `run:${host}:${String(MAX_TIME - at).padStart(13, "0")}-${suffix}`;
+};
 
-export async function saveRun(kv: KVNamespace, brief: Brief): Promise<string> {
+export async function saveRun(kv: KVNamespace, by: RunBy, brief: Brief): Promise<string> {
   const key = runKey(brief.hostname, Date.now());
-  const summary = { createdAt: brief.createdAt, score: brief.fit.score, kind: brief.fit.kind };
+  const summary = { createdAt: brief.createdAt, score: brief.fit.score, kind: brief.fit.kind, by };
   await kv.put(key, JSON.stringify(brief), { metadata: summary });
   // Read-then-write: two runs of one domain at the same instant could undercount by one. Fine for a run counter.
   const prev = await kv.get<DomainSummary>(`domain:${brief.hostname}`, "json");

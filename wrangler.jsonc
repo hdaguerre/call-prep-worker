@@ -2,7 +2,7 @@
   "name": "callprep",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public" },
+  "assets": { "directory": "./public", "binding": "ASSETS" },
   // Briefs cached 24 h per hostname, plus the daily cap counter.
   "kv_namespaces": [{ "binding": "CACHE", "id": "4005366c7f06498fba311d56372d17cd" }],
   "vars": {

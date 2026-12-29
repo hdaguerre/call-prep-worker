@@ -17,10 +17,18 @@ export type Brief = {
   usage: { model: string; tokens: number; costUsd: number | null };
 };
 
-export async function buildBrief(hostname: string, env: { OPENROUTER_API_KEY: string; MODEL: string }, fetcher: typeof fetch = fetch): Promise<Brief | { error: string }> {
+// gate is asked once the site has been read, right before the model call; false stops the brief there.
+// It keeps the daily cap from being used up by domains that never reach the model.
+export async function buildBrief(
+  hostname: string,
+  env: { OPENROUTER_API_KEY: string; MODEL: string },
+  fetcher: typeof fetch = fetch,
+  gate?: () => Promise<boolean>,
+): Promise<Brief | { error: string; capped?: true }> {
   const { pages, blocked } = await readSite(hostname, fetcher);
   if (blocked) return { error: `${hostname} blocks automated readers, so there's no brief. Try a company whose site allows them.` };
   if (!pages.length) return { error: `Couldn't read https://${hostname}/ (no HTML page, or it redirects off-site).` };
+  if (gate && !(await gate())) return { error: "Daily limit reached.", capped: true };
   const corpus = pages.map((p) => p.text).join("\n");
   const { facts: rawFacts, usage } = await extractFacts(hostname, pages, env.OPENROUTER_API_KEY, env.MODEL, fetcher);
   let dropped = 0;

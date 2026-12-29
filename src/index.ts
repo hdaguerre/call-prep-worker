@@ -23,7 +23,9 @@ async function history(req: Request, env: Env, path: string): Promise<Response> 
   if (!(await isOwner(req, env.HISTORY_PASSCODE))) return NEED_PASSCODE();
   if (path === "/api/history") return json(await listDomains(env.CACHE));
   if (path.startsWith("/api/history/")) {
-    const parsed = parseHostname(decodeURIComponent(path.slice("/api/history/".length)));
+    let host: string;
+    try { host = decodeURIComponent(path.slice("/api/history/".length)); } catch { return json({ error: "Not a domain." }, 400); }
+    const parsed = parseHostname(host);
     if (!parsed.ok) return json({ error: parsed.reason }, 400);
     return json(await listRuns(env.CACHE, parsed.hostname.replace(/^www\./, "")));
   }
@@ -47,29 +49,34 @@ export default {
     if (!parsed.ok) return json({ error: parsed.reason }, 400);
     const host = parsed.hostname.replace(/^www\./, "");
 
-    // Running a domain again skips the cache: owner only, and it still counts against the daily cap.
-    const fresh = body?.fresh === true;
-    if (fresh && !(await isOwner(req, env.HISTORY_PASSCODE))) return NEED_PASSCODE();
+    // The owner's briefs never touch the shared cache, in either direction: a visitor typing the same domain
+    // must not get the owner's brief back (or learn it was run). Running again is owner only.
+    const owner = await isOwner(req, env.HISTORY_PASSCODE);
+    if (body?.fresh === true && !owner) return NEED_PASSCODE();
 
     const cacheKey = `brief:v8:${host}`;
-    if (!fresh) {
+    if (!owner) {
       const cached = await env.CACHE.get(cacheKey, "json");
       if (cached) return json({ ...(cached as object), cached: true });
     }
 
-    // Daily cap on new briefs. KV isn't atomic, so a burst can overshoot by a few: the OpenRouter key's
-    // credit limit is the real spend guard.
-    const day = new Date().toISOString().slice(0, 10);
-    const capKey = `cap:${day}`;
-    const used = Number((await env.CACHE.get(capKey)) ?? 0);
-    if (used >= Number(env.DAILY_CAP || 30)) return json({ error: "Today's brief limit is used up. Cached domains still work; try again tomorrow." }, 429);
-    await env.CACHE.put(capKey, String(used + 1), { expirationTtl: 172_800 });
+    // Daily cap on new visitor briefs, charged only when a brief is about to reach the model, so made-up or
+    // blocked domains don't use it up. KV isn't atomic, so a burst can overshoot by a few: the OpenRouter key's
+    // credit limit is the real spend guard, and it also covers the owner, who skips this cap.
+    const chargeVisitor = async () => {
+      const capKey = `cap:${new Date().toISOString().slice(0, 10)}`;
+      const used = Number((await env.CACHE.get(capKey)) ?? 0);
+      if (used >= Number(env.DAILY_CAP || 30)) return false;
+      await env.CACHE.put(capKey, String(used + 1), { expirationTtl: 172_800 });
+      return true;
+    };
 
     try {
-      const brief = await buildBrief(host, env);
+      const brief = await buildBrief(host, env, fetch, owner ? undefined : chargeVisitor);
+      if ("capped" in brief) return json({ error: "Today's brief limit is used up. Cached domains still work; try again tomorrow." }, 429);
       if ("error" in brief) return json(brief, 422);
-      await env.CACHE.put(cacheKey, JSON.stringify(brief), { expirationTtl: 86_400 });
-      await saveRun(env.CACHE, brief);
+      if (!owner) await env.CACHE.put(cacheKey, JSON.stringify(brief), { expirationTtl: 86_400 });
+      await saveRun(env.CACHE, owner ? "owner" : "visitor", brief);
       return json({ ...brief, cached: false });
     } catch (e) {
       console.error(e);

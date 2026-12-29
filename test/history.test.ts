@@ -11,8 +11,8 @@ afterEach(() => vi.useRealTimers());
 describe("saved runs", () => {
   it("saves a brief and lists it under its domain", async () => {
     const { kv } = fakeKV();
-    const key = await saveRun(kv, brief("a.com", 80));
-    expect(key).toMatch(/^run:a\.com:\d{13}$/);
+    const key = await saveRun(kv, "visitor", brief("a.com", 80));
+    expect(key).toMatch(/^run:a\.com:\d{13}-[0-9a-f]{6}$/);
     expect(await getRun(kv, key)).toMatchObject({ hostname: "a.com", fit: { score: 80 } });
     expect(await listDomains(kv)).toEqual([expect.objectContaining({ host: "a.com", score: 80, kind: "buyer", runs: 1 })]);
   });
@@ -20,9 +20,9 @@ describe("saved runs", () => {
     const { kv } = fakeKV();
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-01T10:00:00Z"));
-    await saveRun(kv, brief("a.com", 40));
+    await saveRun(kv, "visitor", brief("a.com", 40));
     vi.setSystemTime(new Date("2026-12-02T10:00:00Z"));
-    await saveRun(kv, brief("a.com", 90, "hybrid"));
+    await saveRun(kv, "visitor", brief("a.com", 90, "hybrid"));
     const runs = await listRuns(kv, "a.com");
     expect(runs.map((r) => r.score)).toEqual([90, 40]);
     expect(runs[0]).toMatchObject({ kind: "hybrid", createdAt: "2026-12-02T10:00:00.000Z" });
@@ -33,15 +33,28 @@ describe("saved runs", () => {
     vi.useFakeTimers();
     for (const [i, h] of ["a.com", "b.com", "c.com", "d.com", "e.com"].entries()) {
       vi.setSystemTime(new Date(Date.UTC(2026, 11, 1 + i)));
-      await saveRun(kv, brief(h, 10));
+      await saveRun(kv, "visitor", brief(h, 10));
     }
     expect((await listDomains(kv)).map((d) => d.host)).toEqual(["e.com", "d.com", "c.com", "b.com", "a.com"]);
   });
   it("does not list one domain's runs under another that starts the same way", async () => {
     const { kv } = fakeKV();
-    await saveRun(kv, brief("a.com", 10));
-    await saveRun(kv, brief("a.com.br", 20));
+    await saveRun(kv, "visitor", brief("a.com", 10));
+    await saveRun(kv, "visitor", brief("a.com.br", 20));
     expect((await listRuns(kv, "a.com")).map((r) => r.score)).toEqual([10]);
+  });
+  it("keeps two runs saved in the same millisecond", async () => {
+    const { kv } = fakeKV();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-01T10:00:00Z"));
+    await saveRun(kv, "visitor", brief("a.com", 10));
+    await saveRun(kv, "owner", brief("a.com", 20));
+    expect(await listRuns(kv, "a.com")).toHaveLength(2);
+  });
+  it("still reads runs saved before keys had a suffix", async () => {
+    const { kv } = fakeKV();
+    await kv.put("run:a.com:8201234567890", JSON.stringify({ hostname: "a.com" }));
+    expect(await getRun(kv, "run:a.com:8201234567890")).toMatchObject({ hostname: "a.com" });
   });
   it("refuses to read keys that aren't runs", async () => {
     const { kv } = fakeKV();

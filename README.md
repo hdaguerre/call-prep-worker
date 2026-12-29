@@ -89,12 +89,15 @@ between 65 and 85 and photoroom.com between 95 and 100. None of them crossed the
    to look for, the quoted evidence, and the HubSpot properties it would set (shown, never written).
 
 **Cost and abuse guards:** the input must be a public hostname (no IPs, internal names, ports or paths). Briefs are
-cached for 24 hours per domain. New briefs are capped at 30 a day. The OpenRouter key has its own credit limit,
-which is the real spend guard, because the KV counter isn't atomic and a burst can overshoot it. A brief costs
-about $0.002.
+cached for 24 hours per domain. New briefs are capped at 30 a day, and a slot is only used once the site has been
+read and the model is about to run, so a dead or blocked domain costs nothing. The OpenRouter key has its own credit
+limit, which is the real spend guard, because the KV counter isn't atomic and a burst can overshoot it. A brief costs
+about $0.002. The page ships with a strict Content-Security-Policy (scripts from the same origin only).
 
 **Run history:** every brief is saved with no expiry. The owner can list past runs, open any of them and run a domain
-again, behind a passcode stored as a Worker secret. Without the secret, history stays switched off.
+again, behind a passcode stored as a Worker secret. Without the secret, history stays switched off. Each run records
+whether the owner or a visitor ran it. Owner briefs skip the daily cap and never read or write the public cache, so
+a fresh run can't overwrite what visitors see.
 
 ## What it isn't
 
