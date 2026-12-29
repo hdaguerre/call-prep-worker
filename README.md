@@ -10,6 +10,8 @@ model never picks the score.
 It runs as one Cloudflare Worker with one static page. Claude Haiku 5.5 is called through OpenRouter, and briefs are
 kept in Workers KV.
 
+![A brief for creatify.ai: fit 100, the points behind the score, an opener angle, what to lead with, who to find, and the quoted evidence](docs/img/creatify-ai.png)
+
 ## The check
 
 Nine domains, labelled by hand before looking at the output: five that should fit, four that shouldn't.
@@ -30,6 +32,37 @@ OpenRouter.
 | gusto.com | no fit | error | no | Its site blocks automated readers, so there's no brief |
 
 Full output: [check/results.md](check/results.md). Labels: [check/labels.json](check/labels.json).
+
+## A prospect list from lookalikes
+
+The check proves the scoring. The next question is whether it finds accounts worth a call. I picked 20 AI video and
+image companies that look like the public case studies of inference APIs (video platforms, image platforms, AI art
+communities) and ran them all on Dec 29 2026, for about $0.04. These are test cases, not anyone's customers.
+
+| Domain | What they make | Score | Worth knowing on the call |
+|---|---|---|---|
+| creatify.ai | AI video ads | 100 | 4 modalities, public API, usage pricing; names Kling, Veo, Seedance |
+| fliki.ai | Video from text | 100 | Video, voice and images; names ElevenLabs, Flux, Kling, Veo |
+| pictory.ai | AI video | 100 | 5 modalities, API, enterprise plan |
+| d-id.com | AI avatars | 100 | Video, audio and LLM; API with usage pricing |
+| veed.io | AI video editor | 100, qualify first | Names fal.ai on its site, so the opener is price against a named rival |
+| getimg.ai | AI image platform | 100, qualify first | 6 modalities, and also sells model access |
+| invideo.io | AI video | 85 | Names 8 model families, so it already buys from more than one place |
+| arcads.ai | AI UGC video ads | 85 | Video and audio; names Kling, Veo, Seedance |
+| pixai.art | AI art community | 85 | Image and video, scale claims |
+| starryai.com | AI art app | 85 | Image and video, usage pricing |
+
+Close behind: opus.pro 85, tavus.io 85 (qualify first), seaart.ai 70, kapwing.com 60.
+
+It got two things wrong, and both matter for a real list. synthesia.com scored 0, which it obviously isn't: the pages
+it read didn't show the product in words. And five sites couldn't be read at all (civitai.com, tensor.art,
+freepik.com and leonardo.ai block automated readers; playground.com wouldn't load), which is the same limit gusto.com
+hit in the check. A rep would still have to look at those by hand.
+
+<table><tr>
+<td width="50%"><img src="docs/img/veed-io.png" alt="veed.io: qualify first, 100. Flagged because it also offers models through a fal.ai deployment"></td>
+<td width="50%"><img src="docs/img/pixai-art.png" alt="pixai.art: fit, 85. An AI art community with image and video generation"></td>
+</tr></table>
 
 **What changed after the first pass (5 of 8):**
 
