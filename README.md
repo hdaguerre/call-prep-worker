@@ -10,28 +10,28 @@ model never picks the score.
 It runs as one Cloudflare Worker with one static page. Claude Haiku 5.5 is called through OpenRouter, and briefs are
 kept in Workers KV.
 
-![A brief for creatify.ai: fit 100, the points behind the score, an opener angle, what to lead with, who to find, and the quoted evidence](docs/img/creatify-ai.png)
+![A brief for creatify.ai: fit 89, the points behind the score, an opener angle, what to lead with, who to find, and the quoted evidence](docs/img/creatify-ai.png)
 
 ## The check
 
 Nine domains, labelled by hand before looking at the output: five that should fit, four that shouldn't.
 
 **8 of 9** land on the right side of a 50-point line. The quote check dropped 0 facts. The nine briefs cost $0.015 on
-OpenRouter.
+OpenRouter. Scores are from the current rubric (fix 9), applied to the same saved facts.
 
 | Domain | Expected | Score | Right? | Why |
 |---|---|---|---|---|
-| photoroom.com | fit | 95 | yes | Generative media is the product, 4 modalities, API, usage pricing, scale, enterprise |
-| krea.ai | fit | 65 | yes | Generative media is the product, 3 modalities |
-| captions.ai | fit | 85 | yes | Generative media is the product, 3 modalities, usage pricing, scale, enterprise |
-| picsart.com | fit | 100 | yes | Same, and it also resells 282 models, so it's flagged "qualify first" |
+| photoroom.com | fit | 79 | yes | Generative media is the product, 4 modalities, API, usage pricing, scale, enterprise |
+| krea.ai | fit | 52 | yes | Generative media is the product, 3 modalities |
+| captions.ai | fit | 65 | yes | Generative media is the product, 3 modalities, usage pricing, scale, enterprise |
+| picsart.com | fit | 97 | yes | Generative media is the product, 6 modalities with video, names Replicate; it also resells 282 models, so it's flagged "qualify first" |
 | hedra.com | no fit | 0 | yes | Sells inference itself: a competitor or partner |
 | elevenlabs.io | no fit | 0 | yes | Trains and sells its own models: a competitor or partner |
 | basecamp.com | no fit | 0 | yes | No generative media on its pages |
 | zillow.com | no fit | 0 | yes | No generative media on its pages |
 | gusto.com | no fit | error | no | Its site blocks automated readers, so there's no brief |
 
-Full output: [check/results.md](check/results.md). Labels: [check/labels.json](check/labels.json).
+Full output of the original run (first rubric): [check/results.md](check/results.md). Labels: [check/labels.json](check/labels.json).
 
 ## A prospect list from lookalikes
 
@@ -41,28 +41,28 @@ communities) and ran them all on Dec 29 2026, for about $0.04. These are test ca
 
 | Domain | What they make | Score | Worth knowing on the call |
 |---|---|---|---|
-| creatify.ai | AI video ads | 100 | 4 modalities, public API, usage pricing; names Kling, Veo, Seedance |
-| fliki.ai | Video from text | 100 | Video, voice and images; names ElevenLabs, Flux, Kling, Veo |
-| pictory.ai | AI video | 100 | 5 modalities, API, enterprise plan |
-| d-id.com | AI avatars | 100 | Video, audio and LLM; API with usage pricing |
-| veed.io | AI video editor | 100, qualify first | Names fal.ai on its site, so the opener is price against a named rival |
-| getimg.ai | AI image platform | 100, qualify first | 6 modalities, and also sells model access |
-| invideo.io | AI video | 85 | Names 8 model families, so it already buys from more than one place |
-| arcads.ai | AI UGC video ads | 85 | Video and audio; names Kling, Veo, Seedance |
-| pixai.art | AI art community | 85 | Image and video, scale claims |
-| starryai.com | AI art app | 85 | Image and video, usage pricing |
+| getimg.ai | AI image platform | 98, qualify first | 6 modalities with video, names 7 models, and also sells model access |
+| veed.io | AI video editor | 97, qualify first | Names fal.ai on its site, so the opener is price against a named rival |
+| pictory.ai | AI video | 93 | 5 modalities, API, enterprise plan, names 4 models |
+| fliki.ai | Video from text | 89 | Video, voice and images; names ElevenLabs, Flux, Kling, Veo |
+| creatify.ai | AI video ads | 89 | 4 modalities, public API, usage pricing; names Kling, Veo, Seedance |
+| synthesia.io | AI avatar video | 89 | 6 modalities, API, enterprise; names Veo |
+| d-id.com | AI avatars | 87 | Video, audio and LLM; API with usage pricing |
+| arcads.ai | AI UGC video ads | 79 | Video and audio; names Kling, Veo, Seedance |
+| invideo.io | AI video | 76 | Names 8 model families, so it already buys from more than one place; no public API |
+| opus.pro | AI video clips | 73 | Video and audio only, but API, pricing and enterprise |
 
-Close behind: opus.pro 85, tavus.io 85 (qualify first), seaart.ai 70, kapwing.com 60.
+Close behind: tavus.io 70 (qualify first), pixai.art 68, seaart.ai 68, starryai.com 68, kapwing.com 53.
 
 Two notes for anyone building a real list from this. I first typed synthesia.com and got a 0. That domain is a Spanish
 chemicals company ("Sistemas de Poliuretano"), so the 0 was right; the AI video company is synthesia.io, which scores
-100. The input domain matters as much as the scoring. And five sites couldn't be read at all (civitai.com, tensor.art,
+89. The input domain matters as much as the scoring. And five sites couldn't be read at all (civitai.com, tensor.art,
 freepik.com and leonardo.ai block automated readers; playground.com wouldn't load), the same limit gusto.com hit in
 the check. A rep would still have to look at those by hand.
 
 <table><tr>
-<td width="50%"><img src="docs/img/veed-io.png" alt="veed.io: qualify first, 100. Flagged because it also offers models through a fal.ai deployment"></td>
-<td width="50%"><img src="docs/img/pixai-art.png" alt="pixai.art: fit, 85. An AI art community with image and video generation"></td>
+<td width="50%"><img src="docs/img/veed-io.png" alt="veed.io: qualify first, 97. Flagged because it also offers models through a fal.ai deployment"></td>
+<td width="50%"><img src="docs/img/pixai-art.png" alt="pixai.art: fit, 68. An AI art community with image and video generation"></td>
 </tr></table>
 
 **What changed after the first pass (5 of 8):**
@@ -88,9 +88,13 @@ the check. A rep would still have to look at those by hand.
    name no longer counts, and the label now says "mentioned on their site".
 8. picsart.com failed twice when the reply hit the output limit. The limit went from 2,000 to 4,000 tokens, and
    the lists in the prompt are capped.
+9. The score couldn't rank. 9 of the top 10 lookalikes scored 85 to 100, because most points paid for signals every
+   AI media company shows (API, pricing, scale, enterprise). Those are now worth less, modalities are weighted by
+   what a call costs to run (video counts most), and the vendor signal is graded (a named reseller like fal.ai
+   counts most). No domain scores 100 now, the top 10 spread from 73 to 98, and the check still gets 8 of 9.
 
 **Scores move between runs.** The model doesn't always report the same facts. In repeat runs, captions.ai landed
-between 65 and 85 and photoroom.com between 95 and 100. None of them crossed the 50-point line.
+between 65 and 85 and photoroom.com between 95 and 100 under the first rubric. None of them crossed the 50-point line.
 
 ## How it works
 
@@ -107,13 +111,13 @@ between 65 and 85 and photoroom.com between 95 and 100. None of them crossed the
 
    | Signal | Points |
    |---|---|
-   | Generative media is the product, not a side feature | 35 |
-   | Each modality the product uses (image, editing, video, audio, LLM, 3D, processing, moderation) | 10, up to 30 |
+   | Generative media is the product, not a side feature | 30 |
+   | Modalities, weighted by what a call costs: video 12, audio 6, image generation 6, 3D 5, image editing 4, LLM, processing and moderation 2 each | up to 35 |
    | Public API or developers as users | 10 |
-   | Usage-based pricing (per image, second, credit) | 10 |
+   | Usage-based pricing (per image, second, credit) | 5 |
    | Scale claim | 5 |
    | Enterprise plan or sales | 5 |
-   | Media models or providers mentioned on their site | 5 |
+   | Vendors named on their site: one 4, two 6, three or more 8, a reseller platform (fal.ai, Replicate) 10 | up to 10 |
 
    API, pricing, scale, enterprise and provider points count only when some generative media is found. A model lab
    or an inference seller with no app of its own scores 0. A gen-media app that also resells models is scored as a

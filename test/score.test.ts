@@ -14,7 +14,7 @@ describe("score", () => {
       volume: [{ kind: "public_api", quote: q }, { kind: "usage_pricing", quote: q }],
     };
     const s = score(f, ["Flux"]);
-    expect(s.score).toBe(35 + 20 + 10 + 10 + 5);
+    expect(s.score).toBe(30 + (6 + 12) + 10 + 5 + 4);
     expect(s.leadWith[0]).toMatch(/Image generation/);
     expect(s.opener).toMatch(/Flux/);
     expect(s.opener).toMatch(/per image/);
@@ -28,13 +28,46 @@ describe("score", () => {
     expect(s.score).toBe(0);
     expect(s.opener).toBeNull();
   });
-  it("counts each modality once and caps at 30", () => {
+  it("weights each modality once by what it costs to run", () => {
     const mods = (["image_generation", "image_editing", "video", "audio", "video"] as const).map((modality) => ({ modality, quote: q }));
-    expect(score({ ...empty, modalities: mods }, []).score).toBe(30);
+    expect(score({ ...empty, modalities: mods }, []).score).toBe(6 + 4 + 12 + 6);
+  });
+  it("caps modality points at 35", () => {
+    const all = (["image_generation", "image_editing", "video", "audio", "llm", "3d", "media_processing", "moderation"] as const).map((modality) => ({ modality, quote: q }));
+    expect(score({ ...empty, modalities: all }, []).score).toBe(35);
+  });
+  it("ranks a video product above an LLM side feature", () => {
+    const core = [{ is_core: true, quote: q }];
+    const video = score({ ...empty, core_gen_media: core, modalities: [{ modality: "video", quote: q }] }, []).score;
+    const llm = score({ ...empty, core_gen_media: core, modalities: [{ modality: "llm", quote: q }] }, []).score;
+    expect(video).toBeGreaterThan(llm);
+  });
+  it("keeps a core product with a few modalities and no other signal above the fit line", () => {
+    const f: Facts = { ...empty, core_gen_media: [{ is_core: true, quote: q }], modalities: [{ modality: "image_generation", quote: q }, { modality: "video", quote: q }, { modality: "image_editing", quote: q }] };
+    expect(score(f, []).score).toBeGreaterThanOrEqual(50);
+  });
+  it("leaves room at the top: every volume signal and one named model is not 100", () => {
+    const f: Facts = {
+      ...empty,
+      core_gen_media: [{ is_core: true, quote: q }],
+      modalities: [{ modality: "video", quote: q }, { modality: "image_generation", quote: q }, { modality: "audio", quote: q }],
+      volume: (["public_api", "usage_pricing", "scale_claim", "enterprise"] as const).map((kind) => ({ kind, quote: q })),
+    };
+    expect(score(f, ["Veo"]).score).toBe(30 + 24 + 10 + 5 + 5 + 5 + 4);
   });
 });
 
 describe("rubric guards", () => {
+  it("writes a reason the page can split into one row per point", () => {
+    const f: Facts = {
+      ...empty,
+      core_gen_media: [{ is_core: true, quote: q }],
+      modalities: [{ modality: "video", quote: q }, { modality: "audio", quote: q }],
+      volume: (["public_api", "usage_pricing", "scale_claim", "enterprise"] as const).map((kind) => ({ kind, quote: q })),
+      sells_inference: [{ is_seller: true, quote: q }],
+    };
+    for (const p of score(f, ["fal.ai", "Kling"]).reason.split(", ")) expect(p).toMatch(/^[^,]+ \(\+\d+\)$|^also resells model access: qualify before pitching$/);
+  });
   it("ignores volume and provider points when no generative media was found", () => {
     const f: Facts = { ...empty, volume: [{ kind: "public_api", quote: q }, { kind: "usage_pricing", quote: q }, { kind: "enterprise", quote: q }] };
     expect(score(f, ["Claude"]).score).toBe(0);
@@ -49,7 +82,7 @@ describe("rubric guards", () => {
     const f: Facts = { ...empty, core_gen_media: [{ is_core: true, quote: q }], modalities: [{ modality: "image_editing", quote: q }], sells_inference: [{ is_seller: true, quote: q }] };
     const s = score(f, []);
     expect(s.kind).toBe("hybrid");
-    expect(s.score).toBe(45);
+    expect(s.score).toBe(30 + 4);
     expect(s.reason).toMatch(/^also resells model access/);
   });
 });
@@ -63,7 +96,13 @@ describe("providersMentioned", () => {
   });
   it("words the score reason as a mention, not as usage", () => {
     const f: Facts = { ...empty, core_gen_media: [{ is_core: true, quote: q }] };
-    expect(score(f, ["Runway"]).reason).toContain("media models or providers mentioned on their site (+5)");
+    expect(score(f, ["Runway"]).reason).toContain("names 1 media model or provider on their site (+4)");
+  });
+  it("grades the vendor signal: a named reseller beats several models beats one", () => {
+    const f: Facts = { ...empty, core_gen_media: [{ is_core: true, quote: q }] };
+    expect(score(f, ["Kling", "Veo"]).reason).toContain("names 2 media models or providers on their site (+6)");
+    expect(score(f, ["Kling", "Veo", "Wan"]).reason).toContain("names 3 media models or providers on their site (+8)");
+    expect(score(f, ["Kling", "fal.ai"]).reason).toContain("names a reseller platform on their site: fal.ai (+10)");
   });
   it("does not count the company's own name as a provider it uses", () => {
     expect(providersMentioned("Built on ElevenLabs. Pair it with Runway.", "elevenlabs.io")).toEqual(["Runway"]);

@@ -1,12 +1,14 @@
 // The fit score is decided here, in code, from facts that already passed the quote check.
-// Rubric (max 100):
-//   generative media is the product, not a side feature ........ 35
-//   each Runware modality their product touches ................ 10 (max 30)
+// Rubric (max 100). Signals nearly every gen-media company shows (API, pricing, scale, enterprise) are worth little;
+// the ones that separate accounts (what they run, how many vendors they already juggle) are worth more, so it ranks.
+//   generative media is the product, not a side feature ........ 30
+//   modalities, weighted by what a call costs to run ........... max 35
+//     video 12, audio 6, image generation 6, 3D 5, image editing 4, LLM 2, media processing 2, moderation 2
 //   public API or developers as users ........................... 10
-//   usage-based pricing (per image, second, credit) ............. 10
+//   usage-based pricing (per image, second, credit) ............. 5
 //   scale claim ("millions of ...") ............................. 5
 //   enterprise plan or sales motion ............................. 5
-//   mentions a media model or provider on the site ............. 5
+//   vendors named on the site: 1 → 4, 2 → 6, 3+ → 8, a reseller platform (fal.ai, Replicate) → 10
 // API, pricing, scale, enterprise and provider points only count once some generative media is found:
 // they measure the volume of that use, not the company's size.
 // A company that sells inference and has no gen-media product of its own is a competitor or partner: scored 0.
@@ -108,6 +110,19 @@ function opener(lead: Modality, f: Facts, providers: string[]): string {
   return quote ? `their site says \u201c${shorten(quote)}\u201d; ${ASK[lead]}` : ASK[lead];
 }
 
+// What a call costs to run, roughly: video is the most expensive thing an inference API serves.
+const WEIGHT: Record<Modality, number> = {
+  video: 12, audio: 6, image_generation: 6, "3d": 5, image_editing: 4, llm: 2, media_processing: 2, moderation: 2,
+};
+
+// A mention, not proof of use, but a reseller they name is a displacement opening, and several names mean several vendors.
+function vendorSignal(providers: string[]): [number, string] {
+  const platform = providers.find((p) => PLATFORMS.has(p));
+  if (platform) return [10, `names a reseller platform on their site: ${platform}`];
+  const n = providers.length;
+  return [n >= 3 ? 8 : n === 2 ? 6 : 4, `names ${n} media model${n === 1 ? "" : "s"} or provider${n === 1 ? "" : "s"} on their site`];
+}
+
 export type Score = { score: number; kind: "buyer" | "hybrid" | "inference seller" | "model lab"; reason: string; leadWith: string[]; buyingGroup: string[]; opener: string | null };
 
 export function score(f: Facts, providers: string[]): Score {
@@ -120,16 +135,16 @@ export function score(f: Facts, providers: string[]): Score {
   }
   const parts: [number, string][] = [];
   const core = f.core_gen_media.some((c) => c.is_core);
-  if (core) parts.push([35, "generative media is the product"]);
+  if (core) parts.push([30, "generative media is the product"]);
   const mods = [...new Set(f.modalities.map((m) => m.modality))];
-  if (mods.length) parts.push([Math.min(30, mods.length * 10), `${mods.length} modalit${mods.length === 1 ? "y" : "ies"}`]);
+  if (mods.length) parts.push([Math.min(35, mods.reduce((n, m) => n + WEIGHT[m], 0)), `${mods.length} modalit${mods.length === 1 ? "y" : "ies"}${mods.includes("video") ? " with video" : ""}`]);
   const anyGenMedia = core || mods.length > 0;
   const kinds = new Set(anyGenMedia ? f.volume.map((v) => v.kind) : []);
   if (kinds.has("public_api") || kinds.has("developers")) parts.push([10, "API or developer users"]);
-  if (kinds.has("usage_pricing")) parts.push([10, "usage-based pricing"]);
+  if (kinds.has("usage_pricing")) parts.push([5, "usage-based pricing"]);
   if (kinds.has("scale_claim")) parts.push([5, "claims scale"]);
   if (kinds.has("enterprise")) parts.push([5, "enterprise motion"]);
-  if (anyGenMedia && providers.length) parts.push([5, "media models or providers mentioned on their site"]);
+  if (anyGenMedia && providers.length) parts.push(vendorSignal(providers));
   const total = Math.min(100, parts.reduce((s, [n]) => s + n, 0));
   if (seller) parts.unshift([0, "also resells model access: qualify before pitching"]);
   const reason = parts.length ? parts.map(([n, t]) => (n ? `${t} (+${n})` : t)).join(", ") : "no generative media found on their pages";
