@@ -5,49 +5,123 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Call prep for an inference API sales team</title>
 <style>
-  :root { --ink:#16181d; --mute:#5d6470; --line:#e3e5ea; --bg:#f6f7f9; --card:#fff; --accent:#3b5bfd; --good:#137a4b; --warn:#a15c00; }
+  :root {
+    --bg:#f6f6f3; --card:#fff; --ink:#0f1115; --mute:#5e6570; --faint:#8a909a; --line:#e5e5df; --soft:#f1f1ec;
+    --accent:#0c7a6e; --accent-soft:#e3f2ef;
+    --fit:#15803d; --fit-soft:#e6f4ea; --qualify:#b45309; --qualify-soft:#fdf1e3;
+    --rival:#b42318; --rival-soft:#fdecea; --nofit:#64748b; --nofit-soft:#eef1f5;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#0d0f12; --card:#15181d; --ink:#e8eaed; --mute:#a0a7b1; --faint:#737a85; --line:#262a31; --soft:#1b1f25;
+      --accent:#3cc4b1; --accent-soft:#13302c;
+      --fit:#4ade80; --fit-soft:#12291b; --qualify:#f5a524; --qualify-soft:#33250f;
+      --rival:#f97066; --rival-soft:#371715; --nofit:#94a3b8; --nofit-soft:#1e242c;
+    }
+  }
   * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
-  main { max-width:780px; margin:0 auto; padding:40px 20px 80px; }
-  h1 { font-size:22px; margin:0 0 4px; }
-  .sub { color:var(--mute); margin:0 0 24px; }
-  form { display:flex; gap:8px; }
-  input { flex:1; padding:11px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; }
-  button { padding:11px 18px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
-  button[disabled] { opacity:.6; cursor:wait; }
-  .err { margin-top:16px; padding:12px; border-radius:8px; background:#fff4e5; color:var(--warn); }
-  .card { margin-top:24px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px; }
-  .head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
-  .head h2 { margin:0; font-size:20px; }
-  .score { font-size:32px; font-weight:700; }
-  .score small { font-size:14px; color:var(--mute); font-weight:400; }
-  .reason { color:var(--mute); margin:4px 0 0; }
-  h3 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); margin:22px 0 8px; }
-  ul { margin:0; padding-left:18px; }
-  li { margin:4px 0; }
-  q { color:var(--mute); font-style:italic; }
-  .tag { display:inline-block; padding:2px 8px; margin:2px 4px 2px 0; border-radius:99px; background:#eef1ff; color:var(--accent); font-size:13px; }
-  pre { background:#0f1117; color:#d6deeb; padding:14px; border-radius:8px; overflow:auto; font-size:13px; }
-  .foot { margin-top:18px; color:var(--mute); font-size:13px; border-top:1px dashed var(--line); padding-top:12px; }
-  .note { margin-top:32px; color:var(--mute); font-size:13px; }
+  body { margin:0; font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased; }
+  main { max-width:860px; margin:0 auto; padding:56px 20px 80px; }
   a { color:var(--accent); }
-  .try { margin:10px 0 0; color:var(--mute); font-size:13px; }
-  .linkbtn { padding:0; background:none; color:var(--accent); font:inherit; font-weight:400; text-decoration:underline; }
-  .saved { margin:0 0 12px; color:var(--warn); font-size:13px; }
+  .eyebrow { font:600 12px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--accent); margin:0 0 14px; }
+  h1 { font-size:30px; line-height:1.15; letter-spacing:-.02em; margin:0 0 10px; }
+  .sub { color:var(--mute); margin:0 0 22px; max-width:640px; }
+  .steps { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 28px; padding:0; list-style:none; }
+  .steps li { font-size:13px; color:var(--mute); background:var(--card); border:1px solid var(--line); border-radius:99px; padding:5px 12px; }
+  .steps b { font-family:var(--mono); color:var(--accent); margin-right:6px; }
+
+  form { display:flex; gap:8px; }
+  .search { display:flex; align-items:center; flex:1; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:6px 6px 6px 14px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .search:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .search .pre { font:14px var(--mono); color:var(--faint); }
+  input { flex:1; min-width:0; padding:10px 8px; border:1px solid var(--line); border-radius:10px; font:inherit; color:var(--ink); background:var(--card); }
+  .search input { border:0; padding-left:2px; font:15px var(--mono); outline:none; background:transparent; }
+  button { padding:10px 18px; border:0; border-radius:9px; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button:hover { filter:brightness(1.08); }
+  button[disabled] { opacity:.6; cursor:wait; }
+  .linkbtn { padding:0; background:none; color:var(--accent); font:inherit; font-weight:500; text-decoration:underline; text-underline-offset:2px; }
+  .try { margin:12px 0 0; color:var(--faint); font-size:13px; }
+  .try button { padding:3px 10px; margin:0 0 0 6px; background:var(--card); border:1px solid var(--line); border-radius:99px; color:var(--ink); font:12.5px var(--mono); }
+  .try button:hover { border-color:var(--accent); color:var(--accent); filter:none; }
+  .status { margin:14px 2px 0; font:13px var(--mono); color:var(--mute); }
+  .status::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:8px; animation:pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:.25; } }
+
+  .err { margin-top:16px; padding:12px 14px; border-radius:10px; background:var(--qualify-soft); color:var(--qualify); }
+  .card { margin-top:24px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:26px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  .saved { display:inline-block; margin:0 0 14px; font:12px var(--mono); color:var(--qualify); background:var(--qualify-soft); padding:3px 9px; border-radius:6px; }
+
+  .top { display:grid; grid-template-columns:1fr auto; gap:18px; align-items:start; }
+  .top h2 { margin:0 0 8px; font:600 22px/1.2 var(--mono); letter-spacing:-.01em; word-break:break-all; }
+  .verdict { display:inline-block; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:4px 10px; border-radius:6px; }
+  .v-fit { color:var(--fit); background:var(--fit-soft); } .v-qualify { color:var(--qualify); background:var(--qualify-soft); }
+  .v-rival { color:var(--rival); background:var(--rival-soft); } .v-nofit { color:var(--nofit); background:var(--nofit-soft); }
+  .score { text-align:right; font:700 44px/1 var(--mono); letter-spacing:-.03em; }
+  .score small { font-size:15px; color:var(--faint); font-weight:500; }
+  .meter { grid-column:1 / -1; height:6px; border-radius:99px; background:var(--soft); overflow:hidden; }
+  .meter span { display:block; height:100%; border-radius:99px; }
+  .flag { margin:18px 0 0; padding:12px 14px; border-radius:10px; border-left:3px solid currentColor; }
+  .flag q { display:block; margin-top:6px; color:inherit; opacity:.85; }
+
+  .points { margin:18px 0 0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:6px 18px; }
+  .points li { display:flex; gap:10px; font-size:13.5px; color:var(--mute); margin:0; }
+  .points b { font:600 13px var(--mono); color:var(--fit); min-width:30px; }
+  .points .none { grid-column:1 / -1; color:var(--faint); }
+
+  h3 { font:600 12px/1 var(--mono); text-transform:uppercase; letter-spacing:.07em; color:var(--faint); margin:28px 0 12px; }
+  .plan { margin-top:24px; display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .plan > div { background:var(--soft); border-radius:12px; padding:16px 18px; }
+  .plan .opener { grid-column:1 / -1; background:var(--accent-soft); }
+  .plan h3 { margin:0 0 10px; }
+  .plan .opener h3 { color:var(--accent); }
+  .plan .opener p { margin:0; font-size:16px; }
+  ul { margin:0; padding-left:18px; }
+  li { margin:5px 0; }
+  .plan ul { padding-left:16px; }
+  .ev { list-style:none; padding:0; }
+  .ev li { margin:0 0 12px; }
+  q { display:block; margin-top:3px; padding-left:12px; border-left:2px solid var(--line); color:var(--mute); font-style:normal; font-size:14px; }
+  q::before, q::after { content:""; }
+  .tag { display:inline-block; padding:2px 9px; margin:0 6px 4px 0; border-radius:6px; background:var(--accent-soft); color:var(--accent); font:12px var(--mono); }
+  .empty { color:var(--faint); font-size:14px; margin:0; }
+  details { margin-top:26px; }
+  summary { cursor:pointer; font:600 12px var(--mono); text-transform:uppercase; letter-spacing:.07em; color:var(--faint); }
+  pre { background:#0c0e12; color:#cfd8e3; padding:16px; border-radius:10px; overflow:auto; font:12.5px/1.6 var(--mono); }
+  .foot { margin-top:22px; padding-top:14px; border-top:1px solid var(--line); color:var(--faint); font:12px/1.7 var(--mono); }
+  .again { margin-top:16px; }
+
   #hist table { width:100%; border-collapse:collapse; font-size:14px; }
-  #hist th, #hist td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); }
-  #hist th { font-size:12px; color:var(--mute); font-weight:600; }
+  #hist th, #hist td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); }
+  #hist th { font:600 11px var(--mono); text-transform:uppercase; letter-spacing:.06em; color:var(--faint); }
+  #hist td { font-family:var(--mono); font-size:13px; }
+  #hist .head { display:flex; justify-content:space-between; align-items:center; }
   #hist .head h3 { margin:0; }
-  .try button { padding:0; margin:0 0 0 6px; background:none; color:var(--accent); font-weight:400; font-size:13px; text-decoration:underline; }
+  #hist #runs ul { padding-left:16px; font:13px var(--mono); }
+  .note { margin-top:40px; color:var(--faint); font-size:13px; }
+
+  @media (max-width:640px) {
+    main { padding-top:36px; } h1 { font-size:24px; }
+    .plan { grid-template-columns:1fr; }
+    .score { font-size:36px; }
+    .search .pre { display:none; }
+    #hist th:nth-child(3), #hist td:nth-child(3), #hist th:nth-child(4), #hist td:nth-child(4) { display:none; }
+  }
 </style>
 </head>
 <body>
 <main>
+  <p class="eyebrow">Call prep · demo</p>
   <h1>Call prep for an inference API sales team</h1>
   <p class="sub">Enter a prospect's domain. The app reads their own site, has Claude report facts with exact quotes, drops any quote it can't find on the page, and scores fit in code.</p>
+  <ol class="steps">
+    <li><b>1</b>Reads up to 4 of their pages</li>
+    <li><b>2</b>Claude reports facts, each with a quote</li>
+    <li><b>3</b>Quotes checked against the page</li>
+    <li><b>4</b>Fit scored in code, not by the model</li>
+  </ol>
   <form id="f">
-    <input id="d" name="domain" placeholder="photoroom.com" autocomplete="off" required>
-    <button id="b">Prep the call</button>
+    <label class="search"><span class="pre">https://</span><input id="d" name="domain" placeholder="photoroom.com" autocomplete="off" spellcheck="false" required aria-label="Company domain"><button id="b">Prep the call</button></label>
   </form>
   <p class="try">Try:<button type="button">photoroom.com</button><button type="button">picsart.com</button><button type="button">basecamp.com</button></p>
   <div id="out"></div>
@@ -59,7 +133,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const label = { image_generation:"Image generation", image_editing:"Image editing", video:"Video", audio:"Audio / voice", llm:"LLM", "3d":"3D", media_processing:"Media processing", moderation:"Moderation" };
 const vol = { public_api:"Public API", developers:"Developers as users", usage_pricing:"Usage-based pricing", scale_claim:"Scale claim", enterprise:"Enterprise motion" };
-const list = (items, f) => items.length ? `<ul>${items.map(f).join("")}</ul>` : `<p class="reason">Nothing found on their pages.</p>`;
+const list = (items, f) => items.length ? `<ul>${items.map(f).join("")}</ul>` : `<p class="empty">Nothing found on their pages.</p>`;
 
 document.querySelectorAll(".try button").forEach((t) => t.addEventListener("click", () => {
   if ($("#b").disabled) return;
@@ -76,7 +150,11 @@ const when = (iso) => new Date(iso).toLocaleString([], { dateStyle: "medium", ti
 
 async function run(domain, fresh = false) {
   const b = $("#b"); if (b.disabled) return;
-  b.disabled = true; b.textContent = "Reading their site…"; $("#out").innerHTML = "";
+  b.disabled = true; b.textContent = "Working…";
+  const steps = ["Reading their site", "Asking Claude for quoted facts", "Checking every quote against the page", "Scoring fit"];
+  let step = 0;
+  $("#out").innerHTML = `<p class="status" id="st">${steps[0]}…</p>`;
+  const tick = setInterval(() => { if ($("#st") && step < steps.length - 1) $("#st").textContent = `${steps[++step]}…`; }, 2500);
   try {
     const r = await fetch("/api/brief", { method:"POST", headers: authed({ "content-type":"application/json" }), body: JSON.stringify({ domain, fresh }) });
     const x = await r.json();
@@ -84,28 +162,58 @@ async function run(domain, fresh = false) {
     show(x);
     if (pass() && !x.cached) loadHistory();
   } catch { $("#out").innerHTML = `<div class="err">Something went wrong. Try again.</div>`; }
-  finally { b.disabled = false; b.textContent = "Prep the call"; }
+  finally { clearInterval(tick); b.disabled = false; b.textContent = "Prep the call"; }
+}
+
+// savedAt marks a brief opened from history, so it isn't mistaken for a fresh one.
+function verdict(fit) {
+  if (fit.kind === "model lab" || fit.kind === "inference seller") return ["Competitor or partner", "rival"];
+  if (fit.kind === "hybrid") return ["Qualify first", "qualify"];
+  return fit.score >= 50 ? ["Fit", "fit"] : ["No fit", "nofit"];
+}
+const FLAG = {
+  "model lab": "They train their own models and sell access to them: treat as a competitor or a partner, not a prospect.",
+  "inference seller": "They sell inference themselves: treat as a competitor or a partner, not a prospect.",
+  hybrid: "Their own product runs on generative media, and they also resell model access. Qualify first: buyer, partner or competitor?",
+};
+
+// The reason string is "label (+n), label (+n)"; parts without points are flags, shown above.
+function points(reason) {
+  const rows = reason.split(", ").map((p) => p.match(/^(.*) \(\+(\d+)\)$/)).filter(Boolean);
+  return rows.length ? `<ul class="points">${rows.map((m) => `<li><b>+${esc(m[2])}</b>${esc(m[1])}</li>`).join("")}</ul>` : `<ul class="points"><li class="none">${esc(reason)}</li></ul>`;
 }
 
 // savedAt marks a brief opened from history, so it isn't mistaken for a fresh one.
 function show(x, savedAt) {
   const f = x.facts, fit = x.fit;
-  $("#out").innerHTML = `<div class="card">${savedAt ? `<p class="saved">Saved run from ${esc(when(savedAt))}</p>` : ""}
-      <div class="head"><h2>${esc(x.hostname)}</h2><div class="score">${fit.score}<small> / 100 fit</small></div></div>
-      <p class="reason">${esc(fit.reason)}</p>
-      ${fit.kind === "model lab" ? `<div class="err">They train their own models and sell access to them: treat as a competitor or a partner, not a prospect.</div>` : fit.kind === "inference seller" ? `<div class="err">They sell inference themselves: treat as a competitor or a partner, not a prospect.</div>` : fit.kind === "hybrid" ? `<div class="err">Their own product runs on generative media, and they also resell model access. Qualify first: buyer, partner or competitor?</div>` : ""}
-      ${(f.sells_inference || []).filter((s) => s.is_seller).map((s) => `<p><q>${esc(s.quote)}</q></p>`).join("")}
-      ${(f.own_models || []).filter((o) => o.trains_own).map((o) => `<p><q>${esc(o.quote)}</q></p>`).join("")}
-      <h3>What they ship</h3>${list(f.what_they_ship, (i) => `<li>${esc(i.claim)}<br><q>${esc(i.quote)}</q></li>`)}
-      <h3>Where generative media shows up</h3>${list(f.modalities, (i) => `<li><span class="tag">${esc(label[i.modality])}</span><q>${esc(i.quote)}</q></li>`)}
-      <h3>Volume signals</h3>${list(f.volume, (i) => `<li><span class="tag">${esc(vol[i.kind])}</span><q>${esc(i.quote)}</q></li>`)}
-      <h3>Models or providers mentioned on their site</h3>${x.providers.length ? x.providers.map((p) => `<span class="tag">${esc(p)}</span>`).join("") : `<p class="reason">None named.</p>`}
-      <h3>Lead with</h3>${list(fit.leadWith, (i) => `<li>${esc(i)}</li>`)}
-      <h3>Buying group to find</h3>${list(fit.buyingGroup, (i) => `<li>${esc(i)}</li>`)}
-      <h3>Opener angle</h3><p>${fit.opener ? esc(fit.opener[0].toUpperCase() + fit.opener.slice(1)) + "." : "No angle: nothing generative on their pages."}</p>
-      <h3>HubSpot preview (not written)</h3><pre>${esc(JSON.stringify(x.hubspotPreview, null, 2))}</pre>
-      <div class="foot">Read ${x.pages.length} page${x.pages.length === 1 ? "" : "s"}: ${x.pages.map((p) => `<a href="${esc(p)}" target="_blank" rel="noopener">${esc(new URL(p).pathname)}</a>`).join(", ")} · ${x.dropped} fact${x.dropped === 1 ? "" : "s"} dropped (quote not found on their site) · ${esc(x.usage.model)}, ${x.usage.tokens} tokens${x.usage.costUsd != null ? `, $${x.usage.costUsd.toFixed(4)}` : ""}${x.cached ? " · cached" : ""}</div>
-    ${pass() ? `<p><button type="button" class="linkbtn" id="again">Run again</button></p>` : ""}</div>`;
+  const [vText, vClass] = verdict(fit);
+  const quotes = [...(f.sells_inference || []).filter((s) => s.is_seller), ...(f.own_models || []).filter((o) => o.trains_own)];
+  const ev = (items, fn) => (items.length ? `<ul class="ev">${items.map(fn).join("")}</ul>` : `<p class="empty">Nothing found on their pages.</p>`);
+  $("#out").innerHTML = `<article class="card">
+    ${savedAt ? `<p class="saved">Saved run · ${esc(when(savedAt))}</p>` : ""}
+    <div class="top">
+      <div><h2>${esc(x.hostname)}</h2><span class="verdict v-${vClass}">${esc(vText)}</span></div>
+      <div class="score">${esc(fit.score)}<small>/100</small></div>
+      <div class="meter"><span style="width:${Math.max(2, Number(fit.score) || 0)}%;background:var(--${vClass})"></span></div>
+    </div>
+    ${FLAG[fit.kind] ? `<div class="flag v-${vClass}">${esc(FLAG[fit.kind])}${quotes.map((q) => `<q>${esc(q.quote)}</q>`).join("")}</div>` : ""}
+    ${vClass === "rival" ? "" : points(fit.reason)}
+
+    <div class="plan">
+      <div class="opener"><h3>Opener angle</h3><p>${fit.opener ? esc(fit.opener[0].toUpperCase() + fit.opener.slice(1)) + "." : vClass === "rival" ? "No pitch: talk partnership, not inference." : "No angle: nothing generative on their pages."}</p></div>
+      ${vClass === "rival" ? "" : `<div><h3>Lead with</h3>${list(fit.leadWith, (i) => `<li>${esc(i)}</li>`)}</div>
+      <div><h3>Buying group to find</h3>${list(fit.buyingGroup, (i) => `<li>${esc(i)}</li>`)}</div>`}
+    </div>
+
+    <h3>What they ship</h3>${ev(f.what_they_ship, (i) => `<li>${esc(i.claim)}<q>${esc(i.quote)}</q></li>`)}
+    <h3>Where generative media shows up</h3>${ev(f.modalities, (i) => `<li><span class="tag">${esc(label[i.modality])}</span><q>${esc(i.quote)}</q></li>`)}
+    <h3>Volume signals</h3>${ev(f.volume, (i) => `<li><span class="tag">${esc(vol[i.kind])}</span><q>${esc(i.quote)}</q></li>`)}
+    <h3>Media models or providers mentioned on their site</h3>${x.providers.length ? x.providers.map((p) => `<span class="tag">${esc(p)}</span>`).join("") : `<p class="empty">None named.</p>`}
+
+    <details><summary>HubSpot preview (not written)</summary><pre>${esc(JSON.stringify(x.hubspotPreview, null, 2))}</pre></details>
+    <div class="foot">Read ${x.pages.length} page${x.pages.length === 1 ? "" : "s"}: ${x.pages.map((p) => `<a href="${esc(p)}" target="_blank" rel="noopener">${esc(new URL(p).pathname)}</a>`).join(" ")} · ${esc(x.dropped)} fact${x.dropped === 1 ? "" : "s"} dropped (quote not on their site) · ${esc(x.usage.model)} · ${esc(x.usage.tokens)} tokens${x.usage.costUsd != null ? ` · $${x.usage.costUsd.toFixed(4)}` : ""}${x.cached ? " · cached" : ""}</div>
+    ${pass() ? `<p class="again"><button type="button" id="again">Run again</button></p>` : ""}
+  </article>`;
   $("#again")?.addEventListener("click", () => { $("#d").value = x.hostname; run(x.hostname, true); });
 }
 
@@ -128,7 +236,7 @@ async function loadHistory() {
   h.innerHTML = `<div class="head"><h3>Run history</h3><button type="button" class="linkbtn" id="lock">Lock</button></div>` +
     (list.length ? `<table><tr><th>Domain</th><th>Latest score</th><th>Kind</th><th>Last run</th><th>Runs</th></tr>${list.map((d) =>
       `<tr><td><button type="button" class="linkbtn" data-host="${esc(d.host)}">${esc(d.host)}</button></td><td>${esc(d.score)}</td><td>${esc(kindLabel(d.kind, d.score))}</td><td>${esc(when(d.createdAt))}</td><td>${esc(d.runs)}</td></tr>`).join("")}</table>`
-      : `<p class="reason">No runs saved yet.</p>`) + `<div id="runs"></div>`;
+      : `<p class="empty">No runs saved yet.</p>`) + `<div id="runs"></div>`;
   $("#lock").addEventListener("click", () => { localStorage.removeItem(KEY); h.hidden = true; h.innerHTML = ""; $("#out").innerHTML = ""; });
   h.querySelectorAll("[data-host]").forEach((btn) => btn.addEventListener("click", () => loadRuns(btn.dataset.host)));
 }
