@@ -7,8 +7,8 @@
     "right": true,
     "dropped": 0,
     "pages": 2,
-    "reason": "generative media is the product (+35), 5 modalities (+30), API or developer users (+10), usage-based pricing (+10), claims scale (+5), enterprise motion (+5)",
-    "costUsd": 0.0023042,
+    "reason": "generative media is the product (+35), 4 modalities (+30), API or developer users (+10), usage-based pricing (+10), claims scale (+5), enterprise motion (+5)",
+    "costUsd": 0.0017568,
     "cached": false
   },
   {
@@ -19,20 +19,20 @@
     "right": true,
     "dropped": 0,
     "pages": 1,
-    "reason": "generative media is the product (+35), 3 modalities (+30)",
-    "costUsd": 0.0021448,
+    "reason": "generative media is the product (+35), 4 modalities (+30)",
+    "costUsd": 0.0023104,
     "cached": false
   },
   {
     "domain": "captions.ai",
     "expected": "fit",
-    "score": 85,
+    "score": 65,
     "predicted": "fit",
     "right": true,
     "dropped": 0,
     "pages": 4,
-    "reason": "generative media is the product (+35), 3 modalities (+30), usage-based pricing (+10), claims scale (+5), enterprise motion (+5)",
-    "costUsd": 0.0019684,
+    "reason": "generative media is the product (+35), 1 modality (+10), usage-based pricing (+10), claims scale (+5), enterprise motion (+5)",
+    "costUsd": 0.002167,
     "cached": false
   },
   {
@@ -44,7 +44,7 @@
     "dropped": 0,
     "pages": 4,
     "reason": "sells inference itself: a competitor or partner, not a buyer",
-    "costUsd": 0.0014498,
+    "costUsd": 0.0014289,
     "cached": false
   },
   {
@@ -56,7 +56,7 @@
     "dropped": 0,
     "pages": 3,
     "reason": "also resells model access: qualify before pitching, generative media is the product (+35), 6 modalities (+30), API or developer users (+10), usage-based pricing (+10), claims scale (+5), enterprise motion (+5), media models or providers mentioned on their site (+5)",
-    "costUsd": 0.001673,
+    "costUsd": 0.0023041,
     "cached": false
   },
   {
@@ -68,7 +68,7 @@
     "dropped": 0,
     "pages": 3,
     "reason": "no generative media found on their pages",
-    "costUsd": 0.0017226,
+    "costUsd": 0.0018812,
     "cached": false
   },
   {
@@ -85,7 +85,19 @@
     "dropped": 0,
     "pages": 1,
     "reason": "no generative media found on their pages",
-    "costUsd": 0.0005679,
+    "costUsd": 0.000559,
+    "cached": false
+  },
+  {
+    "domain": "elevenlabs.io",
+    "expected": "no fit",
+    "score": 0,
+    "predicted": "no fit",
+    "right": true,
+    "dropped": 0,
+    "pages": 4,
+    "reason": "trains and sells its own models: a competitor or partner, not a buyer",
+    "costUsd": 0.0017624,
     "cached": false
   }
 ]

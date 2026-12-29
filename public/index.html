@@ -71,8 +71,9 @@ $("#f").addEventListener("submit", async (e) => {
     $("#out").innerHTML = `<div class="card">
       <div class="head"><h2>${esc(x.hostname)}</h2><div class="score">${fit.score}<small> / 100 fit</small></div></div>
       <p class="reason">${esc(fit.reason)}</p>
-      ${fit.kind === "inference seller" ? `<div class="err">They sell inference themselves: treat as a competitor or a partner, not a prospect.</div>` : fit.kind === "hybrid" ? `<div class="err">Their own product runs on generative media, and they also resell model access. Qualify first: buyer, partner or competitor?</div>` : ""}
+      ${fit.kind === "model lab" ? `<div class="err">They train their own models and sell access to them: treat as a competitor or a partner, not a prospect.</div>` : fit.kind === "inference seller" ? `<div class="err">They sell inference themselves: treat as a competitor or a partner, not a prospect.</div>` : fit.kind === "hybrid" ? `<div class="err">Their own product runs on generative media, and they also resell model access. Qualify first: buyer, partner or competitor?</div>` : ""}
       ${(f.sells_inference || []).filter((s) => s.is_seller).map((s) => `<p><q>${esc(s.quote)}</q></p>`).join("")}
+      ${(f.own_models || []).filter((o) => o.trains_own).map((o) => `<p><q>${esc(o.quote)}</q></p>`).join("")}
       <h3>What they ship</h3>${list(f.what_they_ship, (i) => `<li>${esc(i.claim)}<br><q>${esc(i.quote)}</q></li>`)}
       <h3>Where generative media shows up</h3>${list(f.modalities, (i) => `<li><span class="tag">${esc(label[i.modality])}</span><q>${esc(i.quote)}</q></li>`)}
       <h3>Volume signals</h3>${list(f.volume, (i) => `<li><span class="tag">${esc(vol[i.kind])}</span><q>${esc(i.quote)}</q></li>`)}

@@ -31,5 +31,10 @@
   {
     "domain": "zillow.com",
     "expected": "no fit"
+  },
+  {
+    "domain": "elevenlabs.io",
+    "expected": "no fit",
+    "note": "Added after a reviewer-style test: trains and sells its own voice models, so a competitor or partner. It scored 100 as a buyer before the own-models fact."
   }
 ]

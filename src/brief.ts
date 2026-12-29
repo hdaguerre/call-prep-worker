@@ -31,8 +31,9 @@ export async function buildBrief(hostname: string, env: { OPENROUTER_API_KEY: st
     modalities: keep(rawFacts.modalities),
     volume: keep(rawFacts.volume),
     sells_inference: keep(rawFacts.sells_inference),
+    own_models: keep(rawFacts.own_models),
   };
-  const providers = providersMentioned(corpus);
+  const providers = providersMentioned(corpus, hostname);
   const fit = score(facts, providers);
   return {
     hostname,

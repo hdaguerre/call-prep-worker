@@ -11,4 +11,5 @@ export type Facts = {
   modalities: (Quoted & { modality: Modality })[];
   volume: (Quoted & { kind: VolumeKind })[];
   sells_inference: (Quoted & { is_seller: boolean })[];
+  own_models: (Quoted & { trains_own: boolean })[];
 };

@@ -3,7 +3,7 @@ import { score, providersMentioned } from "../src/score";
 import type { Facts } from "../src/types";
 
 const q = "quoted words";
-const empty: Facts = { what_they_ship: [], core_gen_media: [], modalities: [], volume: [], sells_inference: [] };
+const empty: Facts = { what_they_ship: [], core_gen_media: [], modalities: [], volume: [], sells_inference: [], own_models: [] };
 
 describe("score", () => {
   it("scores a core gen-media product with an API and usage pricing high", () => {
@@ -63,5 +63,25 @@ describe("providersMentioned", () => {
   it("words the score reason as a mention, not as usage", () => {
     const f: Facts = { ...empty, core_gen_media: [{ is_core: true, quote: q }] };
     expect(score(f, ["Runway"]).reason).toContain("media models or providers mentioned on their site (+5)");
+  });
+  it("does not count the company's own name as a provider it uses", () => {
+    expect(providersMentioned("Built on ElevenLabs. Pair it with Runway.", "elevenlabs.io")).toEqual(["Runway"]);
+    expect(providersMentioned("Runway Gen-4 and Flux inside.", "www.runwayml.com")).toEqual(["Flux"]);
+  });
+});
+
+describe("model labs", () => {
+  it("flags a company that trains and sells its own models, even with a gen-media product", () => {
+    const f: Facts = {
+      ...empty,
+      core_gen_media: [{ is_core: true, quote: q }],
+      modalities: [{ modality: "audio", quote: q }],
+      volume: [{ kind: "public_api", quote: q }],
+      own_models: [{ trains_own: true, quote: q }],
+    };
+    const s = score(f, []);
+    expect(s.kind).toBe("model lab");
+    expect(s.score).toBe(0);
+    expect(s.opener).toBeNull();
   });
 });

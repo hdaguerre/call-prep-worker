@@ -22,8 +22,9 @@ const SCHEMA = {
     modalities: quoted({ modality: { type: "string", enum: [...MODALITIES] } }, ["modality"]),
     volume: quoted({ kind: { type: "string", enum: [...VOLUME_KINDS] } }, ["kind"]),
     sells_inference: quoted({ is_seller: { type: "boolean" } }, ["is_seller"]),
+    own_models: quoted({ trains_own: { type: "boolean" } }, ["trains_own"]),
   },
-  required: ["what_they_ship", "core_gen_media", "modalities", "volume", "sells_inference"],
+  required: ["what_they_ship", "core_gen_media", "modalities", "volume", "sells_inference", "own_models"],
 };
 
 const SYSTEM = `You read a company's own web pages and report facts for a sales rep at an AI inference API company.
@@ -34,6 +35,7 @@ Rules:
 - modalities: only modalities their product actually uses AI for. image_generation, image_editing, video, audio (voice, music, lip sync), llm (text generation), 3d, media_processing (upscaling, background removal), moderation (moderating user media).
 - volume: public_api (they offer an API), developers (developers are users), usage_pricing (priced per image, second, credit or call), scale_claim (numbers of users or generations), enterprise (enterprise plan or sales).
 - sells_inference: one item. is_seller is true only if the company sells model inference, GPU compute or a model API to other companies as its business (an inference provider). A company that uses AI inside its own app is not a seller.
+- own_models: one item. trains_own is true only if the company says it builds or trains its own foundation models AND sells developers access to them (an API to its own models) as a main product. Fine-tuning for customers, custom models for one client, or running other companies' models doesn't count.
 - Report nothing you'd have to guess. Empty arrays are fine.`;
 
 export type Usage = { tokens: number; costUsd: number | null };
@@ -91,5 +93,6 @@ export function parseFacts(raw: string): Facts {
     modalities: arr(json.modalities).filter((i: any) => (MODALITIES as readonly string[]).includes(i.modality)),
     volume: arr(json.volume).filter((i: any) => (VOLUME_KINDS as readonly string[]).includes(i.kind)),
     sells_inference: arr(json.sells_inference).filter((i: any) => typeof i.is_seller === "boolean").slice(0, 1),
+    own_models: arr(json.own_models).filter((i: any) => typeof i.trains_own === "boolean").slice(0, 1),
   };
 }

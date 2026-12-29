@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { extractFacts } from "../src/facts";
+import { extractFacts, parseFacts } from "../src/facts";
 
-const good = JSON.stringify({ what_they_ship: [], core_gen_media: [], modalities: [], volume: [], sells_inference: [] });
+const good = JSON.stringify({ what_they_ship: [], core_gen_media: [], modalities: [], volume: [], sells_inference: [], own_models: [] });
 const reply = (content: string, status = 200) =>
   new Response(JSON.stringify({ choices: [{ message: { content } }], usage: { total_tokens: 10, cost: 0.001 } }), { status });
 
@@ -27,5 +27,12 @@ describe("extractFacts retries", () => {
     const s = scripted([new Response("bad key", { status: 401 })]);
     await expect(extractFacts("a.com", [{ url: "https://a.com/", text: "t" }], "k", "m", s.f)).rejects.toThrow(/401/);
     expect(s.calls()).toBe(1);
+  });
+});
+
+describe("parseFacts", () => {
+  it("keeps one own_models item with a boolean", () => {
+    const raw = JSON.stringify({ own_models: [{ trains_own: true, quote: "We build our own foundational models" }, { trains_own: false, quote: "second" }] });
+    expect(parseFacts(raw).own_models).toEqual([{ trains_own: true, quote: "We build our own foundational models" }]);
   });
 });

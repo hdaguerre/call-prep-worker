@@ -11,6 +11,8 @@
 // they measure the volume of that use, not the company's size.
 // A company that sells inference and has no gen-media product of its own is a competitor or partner: scored 0.
 // One that does both (its own gen-media app plus a model API) is a hybrid: scored as a buyer, flagged to qualify first.
+// A model lab (trains its own foundation models and sells API access to them) is a competitor or partner: scored 0,
+// even when it also ships an app on top.
 import type { Facts, Modality } from "./types";
 
 // A mention, not proof of use. General AI vendors (OpenAI, Anthropic, Google) are left out: they mostly show up as integrations.
@@ -20,9 +22,13 @@ export const PROVIDERS = [
   "Ideogram", "Recraft", "Luma", "Pika", "Hailuo", "Seedance", "Seedream",
 ];
 
-export function providersMentioned(corpus: string): string[] {
+// The company's own name on its own site isn't a provider it uses: elevenlabs.io naming ElevenLabs.
+export function providersMentioned(corpus: string, hostname = ""): string[] {
+  const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const own = key(hostname.replace(/^www\./, ""));
   const found = new Set<string>();
   for (const p of PROVIDERS) {
+    if (own && own.startsWith(key(p))) continue;
     const re = new RegExp(`(^|[^A-Za-z0-9])${p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^A-Za-z0-9]|$)`);
     if (re.test(corpus)) found.add(p === "DALL·E" ? "DALL-E" : p === "FLUX" ? "Flux" : p);
   }
@@ -62,9 +68,12 @@ const OPENER: Record<Modality, string> = {
   moderation: "they moderate user media; ask how they handle it at upload volume",
 };
 
-export type Score = { score: number; kind: "buyer" | "hybrid" | "inference seller"; reason: string; leadWith: string[]; buyingGroup: string[]; opener: string | null };
+export type Score = { score: number; kind: "buyer" | "hybrid" | "inference seller" | "model lab"; reason: string; leadWith: string[]; buyingGroup: string[]; opener: string | null };
 
 export function score(f: Facts, providers: string[]): Score {
+  if (f.own_models.some((o) => o.trains_own)) {
+    return { score: 0, kind: "model lab", reason: "trains and sells its own models: a competitor or partner, not a buyer", leadWith: [], buyingGroup: [], opener: null };
+  }
   const seller = f.sells_inference.some((s) => s.is_seller);
   if (seller && !f.core_gen_media.some((c) => c.is_core)) {
     return { score: 0, kind: "inference seller", reason: "sells inference itself: a competitor or partner, not a buyer", leadWith: [], buyingGroup: [], opener: null };
