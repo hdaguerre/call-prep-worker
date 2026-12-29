@@ -5,12 +5,6 @@ const label = { image_generation:"Image generation", image_editing:"Image editin
 const vol = { public_api:"Public API", developers:"Developers as users", usage_pricing:"Usage-based pricing", scale_claim:"Scale claim", enterprise:"Enterprise motion" };
 const list = (items, f) => items.length ? `<ul>${items.map(f).join("")}</ul>` : `<p class="empty">Nothing found on their pages.</p>`;
 
-document.querySelectorAll(".try button").forEach((t) => t.addEventListener("click", () => {
-  if ($("#b").disabled) return;
-  $("#d").value = t.textContent;
-  $("#f").requestSubmit();
-}));
-
 const KEY = "callprep-passcode";
 const pass = () => localStorage.getItem(KEY);
 const authed = (h = {}) => (pass() ? { ...h, authorization: `Bearer ${pass()}` } : h);
@@ -134,8 +128,10 @@ async function loadSamples() {
   try { const r = await fetch("/samples/index.json"); if (!r.ok) return; index = await r.json(); } catch { return; }
   if (!Array.isArray(index) || !index.length) return;
   const row = $("#samples");
-  row.insertAdjacentHTML("beforeend", index.map((s) =>
-    `<button type="button" data-sample="${esc(s.host)}">${esc(s.host)} <span>${esc(s.score)}</span></button>`).join(""));
+  row.querySelector(".grid").innerHTML = index.map((s) => {
+    const [vText, vClass] = verdict(s);
+    return `<button type="button" data-sample="${esc(s.host)}" title="${esc(vText)}">${esc(s.host)}<b class="s-${vClass}">${esc(s.score)}</b></button>`;
+  }).join("");
   row.hidden = false;
   row.querySelectorAll("[data-sample]").forEach((btn) => btn.addEventListener("click", async () => {
     if ($("#b").disabled) return;

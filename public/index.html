@@ -20,9 +20,9 @@
   .eyebrow { font:600 12px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--accent); margin:0 0 14px; }
   h1 { font-size:30px; line-height:1.15; letter-spacing:-.02em; margin:0 0 10px; }
   .sub { color:var(--mute); margin:0 0 22px; max-width:640px; }
-  .steps { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 28px; padding:0; list-style:none; }
-  .steps li { font-size:13px; color:var(--mute); background:var(--card); border:1px solid var(--line); border-radius:99px; padding:5px 12px; }
-  .steps b { font-family:var(--mono); color:var(--accent); margin-right:6px; }
+  .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin:0 0 28px; padding:14px 0 0; border-top:1px solid var(--line); list-style:none; }
+  .steps li { font-size:13px; line-height:1.4; color:var(--mute); }
+  .steps b { display:block; font:600 12px var(--mono); color:var(--accent); margin-bottom:3px; }
 
   form { display:flex; gap:8px; }
   .search { display:flex; align-items:center; flex:1; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:6px 6px 6px 14px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
@@ -34,11 +34,14 @@
   button:hover { filter:brightness(1.08); }
   button[disabled] { opacity:.6; cursor:wait; }
   .linkbtn { padding:0; background:none; color:var(--accent); font:inherit; font-weight:500; text-decoration:underline; text-underline-offset:2px; }
-  .try { margin:12px 0 0; color:var(--faint); font-size:13px; }
-  .try button { padding:3px 10px; margin:0 0 0 6px; background:var(--card); border:1px solid var(--line); border-radius:99px; color:var(--ink); font:12.5px var(--mono); }
-  .try button:hover { border-color:var(--accent); color:var(--accent); filter:none; }
-  #samples { margin-top:6px; line-height:2.1; }
-  #samples button span { margin-left:4px; color:var(--faint); }
+  .samples { margin:22px 0 0; }
+  .samples h2 { font:600 11px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin:0 0 10px; }
+  .samples .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .samples button { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; background:var(--card); border:1px solid var(--line); border-radius:10px; color:var(--ink); font:400 13px var(--mono); text-align:left; }
+  .samples button:hover { border-color:var(--accent); filter:none; }
+  .samples button b { font-weight:600; }
+  .samples .s-fit { color:var(--fit); } .samples .s-qualify { color:var(--qualify); } .samples .s-rival { color:var(--rival); } .samples .s-nofit { color:var(--nofit); }
+  @media (max-width:600px) { .steps { grid-template-columns:repeat(2,1fr); } .samples .grid { grid-template-columns:repeat(2,1fr); } }
   .status { margin:14px 2px 0; font:13px var(--mono); color:var(--mute); }
   .status::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:8px; animation:pulse 1s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity:.25; } }
@@ -110,16 +113,15 @@
   <h1>Call prep for an inference API sales team</h1>
   <p class="sub">Enter a prospect's domain. The app reads their own site, has Claude report facts with exact quotes, drops any quote it can't find on the page, and scores fit in code.</p>
   <ol class="steps">
-    <li><b>1</b>Reads up to 4 of their pages</li>
-    <li><b>2</b>Claude reports facts, each with a quote</li>
-    <li><b>3</b>Quotes checked against the page</li>
-    <li><b>4</b>Fit scored in code, not by the model</li>
+    <li><b>01</b>Reads up to 4 of their pages</li>
+    <li><b>02</b>Claude reports facts, each with a quote</li>
+    <li><b>03</b>Code drops any quote not on the page</li>
+    <li><b>04</b>Code scores fit, not the model</li>
   </ol>
   <form id="f">
     <label class="search"><span class="pre">https://</span><input id="d" name="domain" placeholder="photoroom.com" autocomplete="off" spellcheck="false" required aria-label="Company domain"><button id="b">Prep the call</button></label>
   </form>
-  <p class="try">Try:<button type="button">photoroom.com</button><button type="button">picsart.com</button><button type="button">basecamp.com</button></p>
-  <p class="try" id="samples" hidden>Sample briefs, saved Dec 29:</p>
+  <section class="samples" id="samples" hidden><h2>Open a saved brief · instant, no run</h2><div class="grid"></div></section>
   <div id="out"></div>
   <section id="hist" class="card" hidden></section>
   <p class="note">A demo, not a sales tool in production: a homepage isn't usage data, nothing is written to a CRM, and no people data is collected. Source and method: <a href="https://github.com/hdaguerre/call-prep-worker">github.com/hdaguerre/call-prep-worker</a>. <button type="button" class="linkbtn" id="owner">Owner</button></p>
