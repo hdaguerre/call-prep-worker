@@ -16,7 +16,8 @@ describe("score", () => {
     const s = score(f, ["Flux"]);
     expect(s.score).toBe(35 + 20 + 10 + 10 + 5);
     expect(s.leadWith[0]).toMatch(/Image generation/);
-    expect(s.opener).toMatch(/cost per image/);
+    expect(s.opener).toMatch(/Flux/);
+    expect(s.opener).toMatch(/per image/);
   });
   it("keeps a side AI feature under the 50 line", () => {
     const f: Facts = { ...empty, core_gen_media: [{ is_core: false, quote: q }], modalities: [{ modality: "llm", quote: q }], volume: [{ kind: "enterprise", quote: q }] };
@@ -83,5 +84,62 @@ describe("model labs", () => {
     expect(s.kind).toBe("model lab");
     expect(s.score).toBe(0);
     expect(s.opener).toBeNull();
+  });
+});
+
+describe("opener", () => {
+  const video = (quote = q): Facts => ({ ...empty, core_gen_media: [{ is_core: true, quote: q }], modalities: [{ modality: "video", quote }] });
+
+  it("names a reseller platform first: they already buy inference somewhere", () => {
+    const o = score(video(), ["Kling", "fal.ai", "Veo"]).opener!;
+    expect(o).toMatch(/fal\.ai/);
+    expect(o).toMatch(/per second of video/);
+    expect(o).not.toMatch(/Kling/);
+  });
+  it("lists the model families they name, at most three", () => {
+    const o = score(video(), ["Kling", "Veo", "Seedance", "Seedream", "Wan"]).opener!;
+    expect(o).toMatch(/Kling, Veo, Seedance and 2 more/);
+    expect(o).toMatch(/several model vendors/);
+  });
+  it("joins two names with 'and'", () => {
+    expect(score(video(), ["Kling", "Veo"]).opener).toMatch(/Kling and Veo/);
+  });
+  it("asks who serves a single named model", () => {
+    const o = score(video(), ["Veo"]).opener!;
+    expect(o).toMatch(/names Veo/);
+    expect(o).toMatch(/who serves it/);
+  });
+  it("quotes their own words for the lead modality when no model is named", () => {
+    const o = score(video("Turn a single photo into a lifelike talking video."), []).opener!;
+    expect(o).toContain("\u201cTurn a single photo into a lifelike talking video.\u201d");
+    expect(o).toMatch(/per second of video/);
+  });
+  it("shortens a long quote at a word boundary", () => {
+    const long = "word ".repeat(40).trim();
+    const o = score(video(long), []).opener!;
+    expect(o).toMatch(/word\u2026\u201d/);
+    expect(o.length).toBeLessThan(260);
+  });
+  it("gives two video companies with different facts different openers", () => {
+    const a = score(video("AI ads that win."), ["Kling", "Veo"]).opener;
+    const b = score(video("Turn text into avatar videos."), []).opener;
+    expect(a).not.toBe(b);
+  });
+  it("opens on their own words even when it names vendors", () => {
+    const a = score(video("AI ads that win."), ["Kling", "Veo"]).opener!;
+    const b = score(video("Avatar videos from text."), ["Kling", "Runway"]).opener!;
+    expect(a).toMatch(/^\u201cAI ads that win\.\u201d/);
+    expect(b).toMatch(/^\u201cAvatar videos from text\.\u201d/);
+    expect(score(video("AI ads that win."), ["fal.ai"]).opener).toMatch(/^\u201cAI ads that win\.\u201d.*fal\.ai/);
+  });
+  it("prefers what they ship over a modality quote as the anchor", () => {
+    const f: Facts = { ...video("Seedance 2.6 4k"), what_they_ship: [{ claim: "an editor", quote: "The agentic video editor." }] };
+    const o = score(f, ["Kling", "Veo"]).opener!;
+    expect(o).toMatch(/^\u201cThe agentic video editor\.\u201d/);
+    expect(o).not.toMatch(/Seedance 2\.6/);
+  });
+  it("uses the unit of the lead modality", () => {
+    const img: Facts = { ...empty, core_gen_media: [{ is_core: true, quote: q }], modalities: [{ modality: "image_generation", quote: q }] };
+    expect(score(img, []).opener).toMatch(/per image/);
   });
 });

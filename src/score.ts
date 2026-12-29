@@ -57,16 +57,56 @@ export const BUYING_GROUP: Record<Modality, string[]> = {
   moderation: ["Trust & Safety lead", "Compliance"],
 };
 
-const OPENER: Record<Modality, string> = {
-  image_generation: "they generate images inside the product; ask how they weigh cost per image against latency at their volume",
-  image_editing: "editing runs on every user action; ask what a slow or failed edit costs them in retention",
-  video: "video is their most expensive modality; ask how they pick models when quality, seconds and price all move",
-  audio: "voice or lip sync is in the product; ask how many providers they stitch together today",
-  llm: "they run LLM features too; ask whether text and media sit on separate vendors and keys",
-  "3d": "3D generation is in the product; ask what they use for it today and what breaks",
-  media_processing: "post-processing (upscale, background removal) is in the flow; ask who runs those models",
-  moderation: "they moderate user media; ask how they handle it at upload volume",
+// The opener is built from this company's own checked facts, so two video apps don't get the same line.
+// Priority: a reseller platform they name, then the model families they name, then their own words.
+const PLATFORMS = new Set(["fal.ai", "Replicate"]);
+
+const UNIT: Record<Modality, string> = {
+  image_generation: "per image", image_editing: "per edit", video: "per second of video", audio: "per minute of audio",
+  llm: "per million tokens", "3d": "per asset", media_processing: "per processed image", moderation: "per checked upload",
 };
+
+const ASK: Record<Modality, string> = {
+  image_generation: "ask how they weigh cost per image against latency at their volume",
+  image_editing: "ask what a slow or failed edit costs them, and what they pay per edit",
+  video: "ask what they pay per second of video today, and how they pick models when quality and price move",
+  audio: "ask how many voice providers they stitch together, and what they pay per minute of audio",
+  llm: "ask whether text and media sit on separate vendors, and what they pay per million tokens",
+  "3d": "ask what they use for 3D today and what they pay per asset",
+  media_processing: "ask who runs those models for them and what they pay per processed image",
+  moderation: "ask how they check uploads at volume, and what it costs per checked upload",
+};
+
+const names = (xs: string[]) => {
+  const shown = xs.slice(0, 3);
+  const rest = xs.length - shown.length;
+  if (rest > 0) return `${shown.join(", ")} and ${rest} more`;
+  return shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}` : shown[0];
+};
+
+const shorten = (s: string, max = 110) => {
+  const t = s.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 40 ? cut.lastIndexOf(" ") : max).replace(/[\s,.;:]+$/, "")}\u2026`;
+};
+
+function opener(lead: Modality, f: Facts, providers: string[]): string {
+  const quote = f.what_they_ship[0]?.quote ?? f.modalities.find((m) => m.modality === lead)?.quote;
+  // Their own words come first, so the line can only belong to this company.
+  const own = quote ? `\u201c${shorten(quote, 90)}\u201d, and ` : "";
+  const platform = providers.find((p) => PLATFORMS.has(p));
+  if (platform) {
+    return `${own}they name ${platform} on their site, so they already buy inference through a platform; ask what they pay ${UNIT[lead]} there, and what switching would take`;
+  }
+  if (providers.length > 1) {
+    return `${own}their site names ${names(providers)}, so they already juggle several model vendors; ask how many keys and invoices that is today, and what they pay ${UNIT[lead]}`;
+  }
+  if (providers.length === 1) {
+    return `${own}their site names ${providers[0]}; ask who serves it for them today and what they pay ${UNIT[lead]}`;
+  }
+  return quote ? `their site says \u201c${shorten(quote)}\u201d; ${ASK[lead]}` : ASK[lead];
+}
 
 export type Score = { score: number; kind: "buyer" | "hybrid" | "inference seller" | "model lab"; reason: string; leadWith: string[]; buyingGroup: string[]; opener: string | null };
 
@@ -101,6 +141,6 @@ export function score(f: Facts, providers: string[]): Score {
     reason,
     leadWith: order.map((m) => LEAD_WITH[m]),
     buyingGroup: [...new Set(order.flatMap((m) => BUYING_GROUP[m]))],
-    opener: order.length ? OPENER[order[0]] : null,
+    opener: order.length ? opener(order[0], f, providers) : null,
   };
 }

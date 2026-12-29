@@ -121,6 +121,9 @@ between 65 and 85 and photoroom.com between 95 and 100. None of them crossed the
 
 5. Write the brief. A verdict, the points behind the score, an opener angle, the products to lead with, the roles
    to look for, the quoted evidence, and the HubSpot properties it would set (shown, never written).
+   The opener is built in code from that company's own checked facts: it opens on their words for what they make,
+   then the strongest vendor signal (a reseller like fal.ai they name, the model families they name, or none), and
+   ends on a price question in the unit of their main modality (per image, per second of video).
 
 **Cost and abuse guards:** the input must be a public hostname (no IPs, internal names, ports or paths). Briefs are
 cached for 24 hours per domain. New briefs are capped at 30 a day, and a slot is only used once the site has been
