@@ -54,10 +54,11 @@ communities) and ran them all on Dec 29 2026, for about $0.04. These are test ca
 
 Close behind: opus.pro 85, tavus.io 85 (qualify first), seaart.ai 70, kapwing.com 60.
 
-It got two things wrong, and both matter for a real list. synthesia.com scored 0, which it obviously isn't: the pages
-it read didn't show the product in words. And five sites couldn't be read at all (civitai.com, tensor.art,
-freepik.com and leonardo.ai block automated readers; playground.com wouldn't load), which is the same limit gusto.com
-hit in the check. A rep would still have to look at those by hand.
+Two notes for anyone building a real list from this. I first typed synthesia.com and got a 0. That domain is a Spanish
+chemicals company ("Sistemas de Poliuretano"), so the 0 was right; the AI video company is synthesia.io, which scores
+100. The input domain matters as much as the scoring. And five sites couldn't be read at all (civitai.com, tensor.art,
+freepik.com and leonardo.ai block automated readers; playground.com wouldn't load), the same limit gusto.com hit in
+the check. A rep would still have to look at those by hand.
 
 <table><tr>
 <td width="50%"><img src="docs/img/veed-io.png" alt="veed.io: qualify first, 100. Flagged because it also offers models through a fal.ai deployment"></td>
