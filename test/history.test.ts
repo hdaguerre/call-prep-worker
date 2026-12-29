@@ -1,0 +1,70 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { saveRun, listDomains, listRuns, getRun, isOwner } from "../src/history";
+import { fakeKV } from "./fake-kv";
+import type { Brief } from "../src/brief";
+
+const brief = (hostname: string, score: number, kind: Brief["fit"]["kind"] = "buyer") =>
+  ({ hostname, createdAt: new Date().toISOString(), fit: { score, kind } }) as unknown as Brief;
+
+afterEach(() => vi.useRealTimers());
+
+describe("saved runs", () => {
+  it("saves a brief and lists it under its domain", async () => {
+    const { kv } = fakeKV();
+    const key = await saveRun(kv, brief("a.com", 80));
+    expect(key).toMatch(/^run:a\.com:\d{13}$/);
+    expect(await getRun(kv, key)).toMatchObject({ hostname: "a.com", fit: { score: 80 } });
+    expect(await listDomains(kv)).toEqual([expect.objectContaining({ host: "a.com", score: 80, kind: "buyer", runs: 1 })]);
+  });
+  it("keeps every run of a domain, newest first", async () => {
+    const { kv } = fakeKV();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-01T10:00:00Z"));
+    await saveRun(kv, brief("a.com", 40));
+    vi.setSystemTime(new Date("2026-12-02T10:00:00Z"));
+    await saveRun(kv, brief("a.com", 90, "hybrid"));
+    const runs = await listRuns(kv, "a.com");
+    expect(runs.map((r) => r.score)).toEqual([90, 40]);
+    expect(runs[0]).toMatchObject({ kind: "hybrid", createdAt: "2026-12-02T10:00:00.000Z" });
+    expect((await listDomains(kv))[0]).toMatchObject({ score: 90, runs: 2 });
+  });
+  it("lists domains past one page of results, latest run first", async () => {
+    const { kv } = fakeKV(2);
+    vi.useFakeTimers();
+    for (const [i, h] of ["a.com", "b.com", "c.com", "d.com", "e.com"].entries()) {
+      vi.setSystemTime(new Date(Date.UTC(2026, 11, 1 + i)));
+      await saveRun(kv, brief(h, 10));
+    }
+    expect((await listDomains(kv)).map((d) => d.host)).toEqual(["e.com", "d.com", "c.com", "b.com", "a.com"]);
+  });
+  it("does not list one domain's runs under another that starts the same way", async () => {
+    const { kv } = fakeKV();
+    await saveRun(kv, brief("a.com", 10));
+    await saveRun(kv, brief("a.com.br", 20));
+    expect((await listRuns(kv, "a.com")).map((r) => r.score)).toEqual([10]);
+  });
+  it("refuses to read keys that aren't runs", async () => {
+    const { kv } = fakeKV();
+    await expect(getRun(kv, "cap:2026-12-29")).rejects.toThrow();
+    await expect(getRun(kv, "brief:v6:a.com")).rejects.toThrow();
+  });
+});
+
+describe("isOwner", () => {
+  const req = (auth?: string) => new Request("https://x/", { headers: auth ? { authorization: auth } : {} });
+  it("accepts the right passcode", async () => {
+    expect(await isOwner(req("Bearer s3cret-passcode"), "s3cret-passcode")).toBe(true);
+  });
+  it.each([
+    ["a wrong passcode", "Bearer nope"],
+    ["no header", undefined],
+    ["a prefix of it", "Bearer s3cret"],
+    ["no Bearer scheme", "s3cret-passcode"],
+  ])("rejects %s", async (_n, auth) => {
+    expect(await isOwner(req(auth), "s3cret-passcode")).toBe(false);
+  });
+  it("rejects everyone when no passcode is set", async () => {
+    expect(await isOwner(req("Bearer "), undefined)).toBe(false);
+    expect(await isOwner(req("Bearer "), "")).toBe(false);
+  });
+});
