@@ -1,1 +1,3 @@
 OPENROUTER_API_KEY=
+# Optional: turns on the owner-only run history. 20+ random characters.
+HISTORY_PASSCODE=

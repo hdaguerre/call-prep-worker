@@ -1,0 +1,140 @@
+# call-prep-worker
+
+**Live: https://callprep.hdaguerre.workers.dev**
+
+You type a company's domain and get a call brief for a rep selling an AI inference API (image, video, audio, LLMs,
+3D and moderation through one API). The app reads the company's own site. Claude reports facts, each with a quote
+copied from the page. Code drops any fact whose quote isn't on the page, then scores fit with a fixed rubric. The
+model never picks the score.
+
+It runs as one Cloudflare Worker with one static page. Claude Haiku 5.5 is called through OpenRouter, and briefs are
+kept in Workers KV.
+
+## The check
+
+Nine domains, labelled by hand before looking at the output: five that should fit, four that shouldn't.
+
+**8 of 9** land on the right side of a 50-point line. The quote check dropped 0 facts. The nine briefs cost $0.015 on
+OpenRouter.
+
+| Domain | Expected | Score | Right? | Why |
+|---|---|---|---|---|
+| photoroom.com | fit | 95 | yes | Generative media is the product, 4 modalities, API, usage pricing, scale, enterprise |
+| krea.ai | fit | 65 | yes | Generative media is the product, 3 modalities |
+| captions.ai | fit | 85 | yes | Generative media is the product, 3 modalities, usage pricing, scale, enterprise |
+| picsart.com | fit | 100 | yes | Same, and it also resells 282 models, so it's flagged "qualify first" |
+| hedra.com | no fit | 0 | yes | Sells inference itself: a competitor or partner |
+| elevenlabs.io | no fit | 0 | yes | Trains and sells its own models: a competitor or partner |
+| basecamp.com | no fit | 0 | yes | No generative media on its pages |
+| zillow.com | no fit | 0 | yes | No generative media on its pages |
+| gusto.com | no fit | error | no | Its site blocks automated readers, so there's no brief |
+
+Full output: [check/results.md](check/results.md). Labels: [check/labels.json](check/labels.json).
+
+**What changed after the first pass (5 of 8):**
+
+1. hedra.com was relabelled from fit to no fit. Its site sells inference ("Krea cut image-edit time… on Hedra's
+   inference stack"), so it competes rather than buys. I added a `sells_inference` fact: a seller with no gen-media
+   product of its own scores 0 and is flagged.
+2. basecamp.com scored 35 on volume signals alone (API, pricing, scale). Those points now count only once some
+   generative media is found, since they measure how much a company generates, not how big it is.
+3. krea.ai was unreadable once: a 645 KB homepage behind a redirect. The timeout went from 5 to 8 seconds, and the
+   homepage gets one retry.
+4. picsart.com sells "282 production-ready models from 32 providers" next to its own editor. I added a hybrid
+   kind: scored as a buyer, flagged to qualify first.
+5. One reply from the model came back cut off, so invalid JSON or a 429/5xx now gets one retry.
+
+**And after a reviewer-style test:**
+
+6. elevenlabs.io scored 100 as a buyer. Its page says "We build our own foundational models". I added an
+   `own_models` fact. It counts only when selling access to the company's own models is its main business, so Picsart
+   having "its own AI video model" among 282 others doesn't make it a model lab.
+7. "Claude" was counted as a provider for Photoroom, from "Photoroom MCP in Claude, ChatGPT & more". That's an
+   integration, not what runs their images. General AI vendors were dropped from the provider list, a company's own
+   name no longer counts, and the label now says "mentioned on their site".
+8. picsart.com failed twice when the reply hit the output limit. The limit went from 2,000 to 4,000 tokens, and
+   the lists in the prompt are capped.
+
+**Scores move between runs.** The model doesn't always report the same facts. In repeat runs, captions.ai landed
+between 65 and 85 and photoroom.com between 95 and 100. None of them crossed the 50-point line.
+
+## How it works
+
+1. Read the site. The homepage, plus up to 3 linked pages whose path looks like product, pricing, API, docs or
+   about. https only, same site only. Every redirect hop is checked before it's requested, with 3 hops at most. Each
+   page gets 8 seconds and is cut at 1 MB while it streams. Tags are stripped in one forward pass, so a hostile page
+   can't make parsing slow. All pages together are capped at 30,000 characters.
+2. Report facts. One call to Claude Haiku 5.5 with a strict JSON schema ([src/facts.ts](src/facts.ts)). It
+   returns what the company ships, whether generative media is the product, which modalities it uses, volume
+   signals, whether it sells inference, and whether it sells its own models. Every item carries a quote.
+3. Check quotes. A fact whose quote isn't in the fetched text (ignoring case and whitespace) is dropped and
+   counted ([src/validate.ts](src/validate.ts)).
+4. Score in code ([src/score.ts](src/score.ts)):
+
+   | Signal | Points |
+   |---|---|
+   | Generative media is the product, not a side feature | 35 |
+   | Each modality the product uses (image, editing, video, audio, LLM, 3D, processing, moderation) | 10, up to 30 |
+   | Public API or developers as users | 10 |
+   | Usage-based pricing (per image, second, credit) | 10 |
+   | Scale claim | 5 |
+   | Enterprise plan or sales | 5 |
+   | Media models or providers mentioned on their site | 5 |
+
+   API, pricing, scale, enterprise and provider points count only when some generative media is found. A model lab
+   or an inference seller with no app of its own scores 0. A gen-media app that also resells models is scored as a
+   buyer and flagged.
+
+5. Write the brief. A verdict, the points behind the score, an opener angle, the products to lead with, the roles
+   to look for, the quoted evidence, and the HubSpot properties it would set (shown, never written).
+
+**Cost and abuse guards:** the input must be a public hostname (no IPs, internal names, ports or paths). Briefs are
+cached for 24 hours per domain. New briefs are capped at 30 a day. The OpenRouter key has its own credit limit,
+which is the real spend guard, because the KV counter isn't atomic and a burst can overshoot it. A brief costs
+about $0.002.
+
+**Run history:** every brief is saved with no expiry. The owner can list past runs, open any of them and run a domain
+again, behind a passcode stored as a Worker secret. Without the secret, history stays switched off.
+
+## What it isn't
+
+- Not usage data. A homepage says what a company claims, not what it runs or how much it spends.
+- Not a CRM integration. The HubSpot block is a preview; nothing is written anywhere.
+- No people data. The buying group is a list of roles to look for, not names.
+- Not a qualification. The score is a starting point for the rep.
+- Some sites can't be read. Sites that block automated readers (gusto.com, adobe.com) get a plain message.
+  Pages built entirely in JavaScript come back thin.
+
+## Run it
+
+Needs Node 22+ and an [OpenRouter](https://openrouter.ai) key.
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars     # add OPENROUTER_API_KEY; HISTORY_PASSCODE is optional
+npm test                           # 94 tests
+npx wrangler dev                   # http://localhost:8787
+npm run check                      # runs check/labels.json against the local Worker
+```
+
+Deploy to your own Cloudflare account:
+
+```bash
+npx wrangler kv namespace create call-prep-cache   # put the id in wrangler.jsonc
+npx wrangler secret put OPENROUTER_API_KEY
+npx wrangler secret put HISTORY_PASSCODE           # optional, 20+ random characters
+npx wrangler deploy
+```
+
+After a change to the prompt or the rubric, bump the `brief:vN` cache key in [src/index.ts](src/index.ts) so old
+briefs aren't served.
+
+## Next
+
+- Write the brief to HubSpot behind a button, with the preview as the confirmation step.
+- Join product-usage signals (API sign-ups, spend) to the domain, so the score uses what they run, not what they say.
+- A Slack alert when a high-fit company signs up.
+- Expose the brief as an MCP tool, so Claude can call it during call prep.
+- Pages built in JavaScript: render them with Cloudflare's Browser Rendering instead of plain fetch.
+
+The design notes are in [docs/spec.md](docs/spec.md).
