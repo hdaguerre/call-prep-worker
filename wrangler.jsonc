@@ -1,0 +1,12 @@
+{
+  "name": "call-prep-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  // Briefs cached 24 h per hostname, plus the daily cap counter.
+  "kv_namespaces": [{ "binding": "CACHE" }],
+  "vars": {
+    "MODEL": "anthropic/claude-haiku-5.5",
+    "DAILY_CAP": "30"
+  }
+}

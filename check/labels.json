@@ -1,0 +1,35 @@
+[
+  {
+    "domain": "photoroom.com",
+    "expected": "fit"
+  },
+  {
+    "domain": "krea.ai",
+    "expected": "fit"
+  },
+  {
+    "domain": "captions.ai",
+    "expected": "fit"
+  },
+  {
+    "domain": "hedra.com",
+    "expected": "no fit",
+    "note": "Relabeled after the first pass: hedra.com sells inference (a competitor), not a gen-media app."
+  },
+  {
+    "domain": "picsart.com",
+    "expected": "fit"
+  },
+  {
+    "domain": "basecamp.com",
+    "expected": "no fit"
+  },
+  {
+    "domain": "gusto.com",
+    "expected": "no fit"
+  },
+  {
+    "domain": "zillow.com",
+    "expected": "no fit"
+  }
+]

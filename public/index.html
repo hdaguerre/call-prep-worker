@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Call prep for an inference API sales team</title>
+<style>
+  :root { --ink:#16181d; --mute:#5d6470; --line:#e3e5ea; --bg:#f6f7f9; --card:#fff; --accent:#3b5bfd; --good:#137a4b; --warn:#a15c00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:780px; margin:0 auto; padding:40px 20px 80px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--mute); margin:0 0 24px; }
+  form { display:flex; gap:8px; }
+  input { flex:1; padding:11px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  button { padding:11px 18px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button[disabled] { opacity:.6; cursor:wait; }
+  .err { margin-top:16px; padding:12px; border-radius:8px; background:#fff4e5; color:var(--warn); }
+  .card { margin-top:24px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px; }
+  .head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+  .head h2 { margin:0; font-size:20px; }
+  .score { font-size:32px; font-weight:700; }
+  .score small { font-size:14px; color:var(--mute); font-weight:400; }
+  .reason { color:var(--mute); margin:4px 0 0; }
+  h3 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); margin:22px 0 8px; }
+  ul { margin:0; padding-left:18px; }
+  li { margin:4px 0; }
+  q { color:var(--mute); font-style:italic; }
+  .tag { display:inline-block; padding:2px 8px; margin:2px 4px 2px 0; border-radius:99px; background:#eef1ff; color:var(--accent); font-size:13px; }
+  pre { background:#0f1117; color:#d6deeb; padding:14px; border-radius:8px; overflow:auto; font-size:13px; }
+  .foot { margin-top:18px; color:var(--mute); font-size:13px; border-top:1px dashed var(--line); padding-top:12px; }
+  .note { margin-top:32px; color:var(--mute); font-size:13px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Call prep for an inference API sales team</h1>
+  <p class="sub">Enter a prospect's domain. The app reads their own site, has Claude report facts with exact quotes, drops any quote it can't find on the page, and scores fit in code.</p>
+  <form id="f">
+    <input id="d" name="domain" placeholder="photoroom.com" autocomplete="off" required>
+    <button id="b">Prep the call</button>
+  </form>
+  <div id="out"></div>
+  <p class="note">A demo, not a sales tool in production: a homepage isn't usage data, nothing is written to a CRM, and no people data is collected. Source and method: <a href="https://github.com/hdaguerre/call-prep-worker">github.com/hdaguerre/call-prep-worker</a>.</p>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const label = { image_generation:"Image generation", image_editing:"Image editing", video:"Video", audio:"Audio / voice", llm:"LLM", "3d":"3D", media_processing:"Media processing", moderation:"Moderation" };
+const vol = { public_api:"Public API", developers:"Developers as users", usage_pricing:"Usage-based pricing", scale_claim:"Scale claim", enterprise:"Enterprise motion" };
+const list = (items, f) => items.length ? `<ul>${items.map(f).join("")}</ul>` : `<p class="reason">Nothing found on their pages.</p>`;
+
+$("#f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const b = $("#b"); b.disabled = true; b.textContent = "Reading their site…"; $("#out").innerHTML = "";
+  try {
+    const r = await fetch("/api/brief", { method:"POST", headers:{ "content-type":"application/json" }, body: JSON.stringify({ domain: $("#d").value }) });
+    const x = await r.json();
+    if (!r.ok) { $("#out").innerHTML = `<div class="err">${esc(x.error)}</div>`; return; }
+    const f = x.facts, fit = x.fit;
+    $("#out").innerHTML = `<div class="card">
+      <div class="head"><h2>${esc(x.hostname)}</h2><div class="score">${fit.score}<small> / 100 fit</small></div></div>
+      <p class="reason">${esc(fit.reason)}</p>
+      ${fit.kind === "inference seller" ? `<div class="err">They sell inference themselves: treat as a competitor or a partner, not a prospect.</div>` : fit.kind === "hybrid" ? `<div class="err">Their own product runs on generative media, and they also resell model access. Qualify first: buyer, partner or competitor?</div>` : ""}
+      ${(f.sells_inference || []).filter((s) => s.is_seller).map((s) => `<p><q>${esc(s.quote)}</q></p>`).join("")}
+      <h3>What they ship</h3>${list(f.what_they_ship, (i) => `<li>${esc(i.claim)}<br><q>${esc(i.quote)}</q></li>`)}
+      <h3>Where generative media shows up</h3>${list(f.modalities, (i) => `<li><span class="tag">${esc(label[i.modality])}</span><q>${esc(i.quote)}</q></li>`)}
+      <h3>Volume signals</h3>${list(f.volume, (i) => `<li><span class="tag">${esc(vol[i.kind])}</span><q>${esc(i.quote)}</q></li>`)}
+      <h3>Models or providers mentioned on their site</h3>${x.providers.length ? x.providers.map((p) => `<span class="tag">${esc(p)}</span>`).join("") : `<p class="reason">None named.</p>`}
+      <h3>Lead with</h3>${list(fit.leadWith, (i) => `<li>${esc(i)}</li>`)}
+      <h3>Buying group to find</h3>${list(fit.buyingGroup, (i) => `<li>${esc(i)}</li>`)}
+      <h3>Opener angle</h3><p>${fit.opener ? esc(fit.opener[0].toUpperCase() + fit.opener.slice(1)) + "." : "No angle: nothing generative on their pages."}</p>
+      <h3>HubSpot preview (not written)</h3><pre>${esc(JSON.stringify(x.hubspotPreview, null, 2))}</pre>
+      <div class="foot">Read ${x.pages.length} page${x.pages.length === 1 ? "" : "s"}: ${x.pages.map((p) => `<a href="${esc(p)}" target="_blank" rel="noopener">${esc(new URL(p).pathname)}</a>`).join(", ")} · ${x.dropped} fact${x.dropped === 1 ? "" : "s"} dropped (quote not found on their site) · ${esc(x.usage.model)}, ${x.usage.tokens} tokens${x.usage.costUsd != null ? `, $${x.usage.costUsd.toFixed(4)}` : ""}${x.cached ? " · cached" : ""}</div>
+    </div>`;
+  } catch { $("#out").innerHTML = `<div class="err">Something went wrong. Try again.</div>`; }
+  finally { b.disabled = false; b.textContent = "Prep the call"; }
+});
+</script>
+</body>
+</html>

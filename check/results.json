@@ -1,0 +1,91 @@
+[
+  {
+    "domain": "photoroom.com",
+    "expected": "fit",
+    "score": 100,
+    "predicted": "fit",
+    "right": true,
+    "dropped": 0,
+    "pages": 2,
+    "reason": "generative media is the product (+35), 4 modalities (+30), API or developer users (+10), usage-based pricing (+10), claims scale (+5), enterprise motion (+5), names model providers (+5)",
+    "costUsd": 0.0022442,
+    "cached": true
+  },
+  {
+    "domain": "krea.ai",
+    "expected": "fit",
+    "score": 65,
+    "predicted": "fit",
+    "right": true,
+    "dropped": 0,
+    "pages": 1,
+    "reason": "generative media is the product (+35), 3 modalities (+30)",
+    "costUsd": 0.0022023,
+    "cached": true
+  },
+  {
+    "domain": "captions.ai",
+    "expected": "fit",
+    "score": 75,
+    "predicted": "fit",
+    "right": true,
+    "dropped": 0,
+    "pages": 4,
+    "reason": "generative media is the product (+35), 2 modalities (+20), usage-based pricing (+10), claims scale (+5), enterprise motion (+5)",
+    "costUsd": 0.0019474,
+    "cached": true
+  },
+  {
+    "domain": "hedra.com",
+    "expected": "no fit",
+    "score": 0,
+    "predicted": "no fit",
+    "right": true,
+    "dropped": 0,
+    "pages": 4,
+    "reason": "sells inference itself: a competitor or partner, not a buyer",
+    "costUsd": 0.0014888,
+    "cached": true
+  },
+  {
+    "domain": "picsart.com",
+    "expected": "fit",
+    "score": 95,
+    "predicted": "fit",
+    "right": true,
+    "dropped": 0,
+    "pages": 3,
+    "reason": "also resells model access: qualify before pitching, generative media is the product (+35), 6 modalities (+30), API or developer users (+10), usage-based pricing (+10), claims scale (+5), names model providers (+5)",
+    "costUsd": 0.0024503,
+    "cached": false
+  },
+  {
+    "domain": "basecamp.com",
+    "expected": "no fit",
+    "score": 0,
+    "predicted": "no fit",
+    "right": true,
+    "dropped": 1,
+    "pages": 3,
+    "reason": "no generative media found on their pages",
+    "costUsd": 0.0016096,
+    "cached": true
+  },
+  {
+    "domain": "gusto.com",
+    "expected": "no fit",
+    "error": "Couldn't read https://gusto.com/ (no HTML page, blocked, or it redirects off-site)."
+  },
+  {
+    "domain": "zillow.com",
+    "expected": "no fit",
+    "score": 0,
+    "predicted": "no fit",
+    "right": true,
+    "dropped": 0,
+    "pages": 1,
+    "reason": "no generative media found on their pages",
+    "costUsd": 0.0005794,
+    "cached": true
+  }
+]
