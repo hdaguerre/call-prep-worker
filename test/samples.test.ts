@@ -2,15 +2,17 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-// The public sample briefs are static snapshots: the page lists index.json and opens each file read-only.
+// The public briefs are static snapshots of the top 10 lookalike prospects: the page lists index.json in rank order
+// and opens each file read-only.
 const dir = join(process.cwd(), "public", "samples");
 const read = (name: string) => JSON.parse(readFileSync(join(dir, name), "utf8"));
 const index: { host: string; score: number; kind: string }[] = read("index.json");
 
 describe("public sample briefs", () => {
-  it("lists a short row of samples", () => {
-    expect(index.length).toBeGreaterThanOrEqual(4);
-    expect(index.length).toBeLessThanOrEqual(8);
+  it("lists the top 10 lookalike prospects, highest score first", () => {
+    expect(index).toHaveLength(10);
+    const scores = index.map((s) => s.score);
+    expect(scores).toEqual([...scores].sort((a, b) => b - a));
   });
 
   it("names every entry by a plain hostname", () => {

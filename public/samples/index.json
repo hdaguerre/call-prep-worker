@@ -1,8 +1,23 @@
 [
  {
+  "host": "getimg.ai",
+  "score": 98,
+  "kind": "hybrid"
+ },
+ {
   "host": "veed.io",
   "score": 97,
   "kind": "hybrid"
+ },
+ {
+  "host": "pictory.ai",
+  "score": 93,
+  "kind": "buyer"
+ },
+ {
+  "host": "fliki.ai",
+  "score": 89,
+  "kind": "buyer"
  },
  {
   "host": "creatify.ai",
@@ -15,13 +30,23 @@
   "kind": "buyer"
  },
  {
+  "host": "d-id.com",
+  "score": 87,
+  "kind": "buyer"
+ },
+ {
+  "host": "arcads.ai",
+  "score": 79,
+  "kind": "buyer"
+ },
+ {
   "host": "invideo.io",
   "score": 76,
   "kind": "buyer"
  },
  {
-  "host": "pixai.art",
-  "score": 68,
+  "host": "opus.pro",
+  "score": 73,
   "kind": "buyer"
  }
 ]

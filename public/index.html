@@ -34,21 +34,28 @@
   button:hover { filter:brightness(1.08); }
   button[disabled] { opacity:.6; cursor:wait; }
   .linkbtn { padding:0; background:none; color:var(--accent); font:inherit; font-weight:500; text-decoration:underline; text-underline-offset:2px; }
-  .samples { margin:22px 0 0; }
-  .samples h2 { font:600 11px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin:0 0 10px; }
-  .samples .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
-  .samples button { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; background:var(--card); border:1px solid var(--line); border-radius:10px; color:var(--ink); font:400 13px var(--mono); text-align:left; }
-  .samples button:hover { border-color:var(--accent); filter:none; }
+  /* The search box and the prospect strip stay pinned while a brief scrolls under them. */
+  .bar { position:sticky; top:0; z-index:5; background:var(--bg); padding:12px 0 10px; border-bottom:1px solid var(--line); }
+  .samples { margin:12px 0 0; }
+  .samples h2 { font:600 11px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin:0 0 8px; }
+  .samples .chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; scrollbar-width:thin; }
+  .samples button { flex:none; display:flex; align-items:center; gap:10px; padding:7px 11px; background:var(--card); border:1px solid var(--line); border-radius:9px; color:var(--ink); font:400 13px var(--mono); }
+  .samples button:hover, .samples button[aria-current] { border-color:var(--accent); filter:none; }
+  .samples button i { font-style:normal; color:var(--faint); }
+  @media (min-width:700px) { .samples .chips { flex-wrap:wrap; overflow:visible; padding-bottom:0; } }
   .samples button b { font-weight:600; }
   .samples .s-fit { color:var(--fit); } .samples .s-qualify { color:var(--qualify); } .samples .s-rival { color:var(--rival); } .samples .s-nofit { color:var(--nofit); }
-  @media (max-width:600px) { .steps { grid-template-columns:repeat(2,1fr); } .samples .grid { grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:600px) { .steps { grid-template-columns:repeat(2,1fr); } .samples .wide { display:none; } }
+  .close { flex:none; width:32px; height:32px; padding:0; border-radius:8px; background:var(--soft); color:var(--mute); font:20px/1 var(--mono); }
+  .close:hover { background:var(--line); color:var(--ink); filter:none; }
   .status { margin:14px 2px 0; font:13px var(--mono); color:var(--mute); }
   .status::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:8px; animation:pulse 1s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity:.25; } }
 
   .err { margin-top:16px; padding:12px 14px; border-radius:10px; background:var(--qualify-soft); color:var(--qualify); }
   .card { margin-top:24px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:26px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
-  .saved { display:inline-block; margin:0 0 14px; font:12px var(--mono); color:var(--qualify); background:var(--qualify-soft); padding:3px 9px; border-radius:6px; }
+  .cardhead { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:-8px -8px 10px 0; }
+  .saved { display:inline-block; margin:0; font:12px var(--mono); color:var(--qualify); background:var(--qualify-soft); padding:3px 9px; border-radius:6px; }
 
   .top { display:grid; grid-template-columns:1fr auto; gap:18px; align-items:start; }
   .top h2 { margin:0 0 8px; font:600 22px/1.2 var(--mono); letter-spacing:-.01em; word-break:break-all; }
@@ -89,12 +96,17 @@
   .foot { margin-top:22px; padding-top:14px; border-top:1px solid var(--line); color:var(--faint); font:12px/1.7 var(--mono); }
   .again { margin-top:16px; }
 
+  #hist { width:min(780px, calc(100% - 32px)); max-height:85vh; overflow:auto; border:0; border-radius:16px; padding:0 26px 26px; background:var(--card); color:var(--ink); box-shadow:0 24px 64px rgba(15,17,21,.22); }
+  #hist::backdrop { background:rgba(15,17,21,.38); }
+  #hist .head { position:sticky; top:0; margin:0 -26px 8px; padding:18px 26px 12px; background:var(--card); border-bottom:1px solid var(--line); }
+  #hist form { margin-top:12px; }
   #hist table { width:100%; border-collapse:collapse; font-size:14px; }
   #hist th, #hist td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); }
   #hist th { font:600 11px var(--mono); text-transform:uppercase; letter-spacing:.06em; color:var(--faint); }
   #hist td { font-family:var(--mono); font-size:13px; }
-  #hist .head { display:flex; justify-content:space-between; align-items:center; }
-  #hist .head h3 { margin:0; }
+  #hist .head, #hist .sub-head { display:flex; justify-content:space-between; align-items:center; gap:14px; }
+  #hist .head h3 { margin:0; flex:1; }
+  #hist .sub-head { margin:28px 0 12px; } #hist .sub-head h3 { margin:0; }
   #hist #runs ul { padding-left:16px; font:13px var(--mono); }
   #hist .x { padding:0 6px; background:none; border:0; color:var(--faint); font:16px/1 var(--mono); cursor:pointer; }
   #hist .x:hover { color:#a3361f; }
@@ -120,12 +132,14 @@
     <li><b>03</b>Code drops any quote not on the page</li>
     <li><b>04</b>Code scores fit, not the model</li>
   </ol>
-  <form id="f">
-    <label class="search"><span class="pre">https://</span><input id="d" name="domain" placeholder="photoroom.com" autocomplete="off" spellcheck="false" required aria-label="Company domain"><button id="b">Prep the call</button></label>
-  </form>
-  <section class="samples" id="samples" hidden><h2>Open a saved brief · instant, no run</h2><div class="grid"></div></section>
+  <div class="bar" id="bar">
+    <form id="f">
+      <label class="search"><span class="pre">https://</span><input id="d" name="domain" placeholder="photoroom.com" autocomplete="off" spellcheck="false" required aria-label="Company domain"><button id="b">Prep the call</button></label>
+    </form>
+    <section class="samples" id="samples" hidden><h2>Lookalike prospects, ranked<span class="wide"> · saved briefs, no run</span></h2><div class="chips"></div></section>
+  </div>
   <div id="out"></div>
-  <section id="hist" class="card" hidden></section>
+  <dialog id="hist" aria-label="Run history"></dialog>
   <p class="note">A demo, not a sales tool in production: a homepage isn't usage data, nothing is written to a CRM, and no people data is collected. Source and method: <a href="https://github.com/hdaguerre/call-prep-worker">github.com/hdaguerre/call-prep-worker</a>. <button type="button" class="linkbtn" id="owner">Owner</button></p>
 </main>
 <script src="/app.js" defer></script>

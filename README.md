@@ -37,7 +37,9 @@ Full output of the original run (first rubric): [check/results.md](check/results
 
 The check proves the scoring. The next question is whether it finds accounts worth a call. I picked 20 AI video and
 image companies that look like the public case studies of inference APIs (video platforms, image platforms, AI art
-communities) and ran them all on Dec 29 2026, for about $0.04. These are test cases, not anyone's customers.
+communities) and ran them all on Dec 29 2026, for about $0.04. These are test cases, not anyone's customers. The ten
+below open as saved briefs from the strip at the top of the [live page](https://callprep.hdaguerre.workers.dev), in
+this order, without spending a run.
 
 | Domain | What they make | Score | Worth knowing on the call |
 |---|---|---|---|
@@ -62,7 +64,7 @@ the check. A rep would still have to look at those by hand.
 
 <table><tr>
 <td width="50%"><img src="docs/img/veed-io.png" alt="veed.io: qualify first, 97. Flagged because it also offers models through a fal.ai deployment"></td>
-<td width="50%"><img src="docs/img/pixai-art.png" alt="pixai.art: fit, 68. An AI art community with image and video generation"></td>
+<td width="50%"><img src="docs/img/getimg-ai.png" alt="getimg.ai: qualify first, 98. An AI creative platform that also sells model access through its own API"></td>
 </tr></table>
 
 **What changed after the first pass (5 of 8):**
@@ -135,15 +137,15 @@ read and the model is about to run, so a dead or blocked domain costs nothing. T
 limit, which is the real spend guard, because the KV counter isn't atomic and a burst can overshoot it. A brief costs
 about $0.002. The page ships with a strict Content-Security-Policy (scripts from the same origin only).
 
-**Run history:** every brief is saved with no expiry. The owner can list past runs, open any of them, run a domain
-again, and delete one run or all of a domain's runs (after a confirm; deleting is permanent), behind a passcode
-stored as a Worker secret. Without the secret, history stays switched off. Each run records
-whether the owner or a visitor ran it. Owner briefs skip the daily cap and never read or write the public cache, so
+**Run history:** every brief is saved with no expiry. In a window behind the Owner link, the owner can list past
+runs, open any of them, run a domain again, and delete one run or all of a domain's runs (after a confirm; deleting
+is permanent), behind a passcode stored as a Worker secret. Without the secret, history stays switched off. Each run
+records whether the owner or a visitor ran it. Owner briefs skip the daily cap and never read or write the public cache, so
 a fresh run can't overwrite what visitors see.
 
-**Sample briefs:** a row on the page opens five briefs saved on Dec 29 (static snapshots in
-[public/samples/](public/samples/)), so a visitor can see real output without spending a run or waiting for one.
-They're copies, read-only, and separate from the private history.
+**Saved prospect briefs:** a strip pinned at the top of the page opens the ten lookalike prospects above, ranked
+(static snapshots in [public/samples/](public/samples/), saved on Dec 29), so a visitor can see real output without
+spending a run or waiting for one. They're copies, read-only, and separate from the private history.
 
 ## What it isn't
 

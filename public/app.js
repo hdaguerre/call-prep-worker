@@ -25,7 +25,6 @@ async function run(domain, fresh = false) {
     const x = await r.json();
     if (!r.ok) { $("#out").innerHTML = `<div class="err">${esc(x.error)}</div>`; return; }
     show(x);
-    if (pass() && !x.cached) loadHistory();
   } catch { $("#out").innerHTML = `<div class="err">Something went wrong. Try again.</div>`; }
   finally { clearInterval(tick); b.disabled = false; b.textContent = "Prep the call"; }
 }
@@ -50,12 +49,13 @@ function points(reason) {
 
 // savedAt marks a brief opened from history or the samples, so it isn't mistaken for a fresh one.
 function show(x, savedAt, tag = "Saved run") {
+  document.querySelectorAll("[data-sample][aria-current]").forEach((b) => b.removeAttribute("aria-current"));
   const f = x.facts, fit = x.fit;
   const [vText, vClass] = verdict(fit);
   const quotes = [...(f.sells_inference || []).filter((s) => s.is_seller), ...(f.own_models || []).filter((o) => o.trains_own)];
   const ev = (items, fn) => (items.length ? `<ul class="ev">${items.map(fn).join("")}</ul>` : `<p class="empty">Nothing found on their pages.</p>`);
   $("#out").innerHTML = `<article class="card">
-    ${savedAt ? `<p class="saved">${esc(tag)} · ${esc(when(savedAt))}</p>` : ""}
+    <div class="cardhead">${savedAt ? `<p class="saved">${esc(tag)} · ${esc(when(savedAt))}</p>` : "<span></span>"}<button type="button" class="close" id="close" title="Close this brief" aria-label="Close this brief">×</button></div>
     <div class="top">
       <div><h2>${esc(x.hostname)}</h2><span class="verdict v-${vClass}">${esc(vText)}</span></div>
       <div class="score">${esc(fit.score)}<small>/100</small></div>
@@ -80,29 +80,51 @@ function show(x, savedAt, tag = "Saved run") {
     ${pass() ? `<p class="again"><button type="button" id="again">Run again</button></p>` : ""}
   </article>`;
   $("#again")?.addEventListener("click", () => { $("#d").value = x.hostname; run(x.hostname, true); });
+  $("#close").addEventListener("click", closeBrief);
+}
+
+function closeBrief() {
+  $("#out").innerHTML = "";
+  document.querySelectorAll("[data-sample][aria-current]").forEach((b) => b.removeAttribute("aria-current"));
+}
+
+// The bar is pinned, so a brief opened while scrolled down would start hidden under it: bring its top into view.
+function reveal() {
+  const bar = $("#bar").getBoundingClientRect().bottom;
+  const top = $("#out").getBoundingClientRect().top;
+  if (top < bar) window.scrollTo({ top: window.scrollY + top - bar - 12, behavior: "smooth" });
+}
+
+// Run history opens as a modal on top of the page; the × in its header (or Esc) closes it.
+function dialog(title, extra = "") {
+  const h = $("#hist");
+  h.innerHTML = `<div class="head"><h3>${esc(title)}</h3>${extra}<button type="button" class="close" title="Close" aria-label="Close">×</button></div>`;
+  h.querySelector(".head .close").addEventListener("click", () => h.close());
+  if (!h.open) h.showModal();
+  return h;
 }
 
 $("#f").addEventListener("submit", (e) => { e.preventDefault(); run($("#d").value); });
 
 function ownerPanel(msg = "") {
-  const h = $("#hist"); h.hidden = false;
-  h.innerHTML = `<h3>Owner</h3><form id="pf"><input id="pw" type="password" placeholder="Passcode" autocomplete="current-password" required><button>Unlock</button></form>${msg ? `<div class="err">${esc(msg)}</div>` : ""}`;
+  const h = dialog("Owner");
+  h.insertAdjacentHTML("beforeend", `<form id="pf"><input id="pw" type="password" placeholder="Passcode" autocomplete="current-password" required><button>Unlock</button></form>${msg ? `<div class="err">${esc(msg)}</div>` : ""}`);
   $("#pf").addEventListener("submit", (e) => { e.preventDefault(); localStorage.setItem(KEY, $("#pw").value); loadHistory(); });
   $("#pw").focus();
 }
 
 async function loadHistory() {
-  const h = $("#hist"); h.hidden = false;
   let r;
   try { r = await fetch("/api/history", { headers: authed() }); } catch { return ownerPanel("Couldn't reach the server. Try again."); }
   if (r.status === 401) { localStorage.removeItem(KEY); return ownerPanel("Wrong passcode."); }
   if (!r.ok) { localStorage.removeItem(KEY); return ownerPanel("History isn't switched on for this site."); }
   const list = await r.json();
-  h.innerHTML = `<div class="head"><h3>Run history</h3><button type="button" class="linkbtn" id="lock">Lock</button></div>` +
+  const h = dialog("Run history", `<button type="button" class="linkbtn" id="lock">Lock</button>`);
+  h.insertAdjacentHTML("beforeend",
     (list.length ? `<table><tr><th>Domain</th><th>Latest score</th><th>Kind</th><th>Last run</th><th>By</th><th>Runs</th><th></th></tr>${list.map((d) =>
       `<tr><td><button type="button" class="linkbtn" data-host="${esc(d.host)}">${esc(d.host)}</button></td><td>${esc(d.score)}</td><td>${esc(kindLabel(d.kind, d.score))}</td><td>${esc(when(d.createdAt))}</td><td>${esc(who(d.by))}</td><td>${esc(d.runs)}</td><td><button type="button" class="x" data-del-host="${esc(d.host)}" data-runs="${esc(d.runs)}" title="Delete every run of ${esc(d.host)}" aria-label="Delete every run of ${esc(d.host)}">×</button></td></tr>`).join("")}</table>`
-      : `<p class="empty">No runs saved yet.</p>`) + `<div id="runs"></div>`;
-  $("#lock").addEventListener("click", () => { localStorage.removeItem(KEY); h.hidden = true; h.innerHTML = ""; $("#out").innerHTML = ""; });
+      : `<p class="empty">No runs saved yet.</p>`) + `<div id="runs"></div>`);
+  $("#lock").addEventListener("click", () => { localStorage.removeItem(KEY); h.close(); h.innerHTML = ""; closeBrief(); });
   h.querySelectorAll("[data-host]").forEach((btn) => btn.addEventListener("click", () => loadRuns(btn.dataset.host)));
   h.querySelectorAll("[data-del-host]").forEach((btn) => btn.addEventListener("click", () => {
     const { delHost: host, runs } = btn.dataset;
@@ -125,8 +147,9 @@ async function loadRuns(host) {
   const r = await fetch(`/api/history/${encodeURIComponent(host)}`, { headers: authed() });
   if (!r.ok) return loadHistory();
   const runs = await r.json();
-  $("#runs").innerHTML = `<h3>Runs of ${esc(host)}</h3><ul>${runs.map((x) =>
+  $("#runs").innerHTML = `<div class="sub-head"><h3>Runs of ${esc(host)}</h3><button type="button" class="close" id="runs-close" title="Close the list of runs" aria-label="Close the list of runs">×</button></div><ul>${runs.map((x) =>
     `<li><button type="button" class="linkbtn" data-key="${esc(x.key)}">${esc(when(x.createdAt))}</button> · ${esc(x.score)} · ${esc(kindLabel(x.kind, x.score))}${who(x.by) ? ` · ${esc(who(x.by))}` : ""} <button type="button" class="x" data-del-key="${esc(x.key)}" title="Delete this run" aria-label="Delete this run">×</button></li>`).join("")}</ul>`;
+  $("#runs-close").addEventListener("click", () => { $("#runs").innerHTML = ""; });
   $("#runs").querySelectorAll("[data-del-key]").forEach((btn) => btn.addEventListener("click", () =>
     remove(`/api/run/${encodeURIComponent(btn.dataset.delKey)}`, `Delete this run of ${host}? This can't be undone.`, host)));
   $("#runs").querySelectorAll("[data-key]").forEach((btn) => btn.addEventListener("click", async () => {
@@ -134,20 +157,22 @@ async function loadRuns(host) {
     if (!r.ok) return loadHistory();
     const x = await r.json();
     $("#d").value = x.hostname;
+    $("#hist").close();
     show(x, x.createdAt);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    reveal();
   }));
 }
 
-// Sample briefs: static snapshots in /samples/, opened read-only. Nothing here touches the private history.
+// The top 10 lookalike prospects: static snapshots in /samples/, in rank order, opened read-only.
+// Nothing here touches the private history.
 async function loadSamples() {
   let index;
   try { const r = await fetch("/samples/index.json"); if (!r.ok) return; index = await r.json(); } catch { return; }
   if (!Array.isArray(index) || !index.length) return;
   const row = $("#samples");
-  row.querySelector(".grid").innerHTML = index.map((s) => {
+  row.querySelector(".chips").innerHTML = index.map((s, i) => {
     const [vText, vClass] = verdict(s);
-    return `<button type="button" data-sample="${esc(s.host)}" title="${esc(vText)}">${esc(s.host)}<b class="s-${vClass}">${esc(s.score)}</b></button>`;
+    return `<button type="button" data-sample="${esc(s.host)}" title="${esc(vText)}"><i>${i + 1}</i>${esc(s.host)}<b class="s-${vClass}">${esc(s.score)}</b></button>`;
   }).join("");
   row.hidden = false;
   row.querySelectorAll("[data-sample]").forEach((btn) => btn.addEventListener("click", async () => {
@@ -157,10 +182,11 @@ async function loadSamples() {
       if (!r.ok) throw new Error();
       const x = await r.json();
       show(x, x.createdAt, "Sample brief");
+      btn.setAttribute("aria-current", "true");
+      reveal();
     } catch { $("#out").innerHTML = `<div class="err">Couldn't open that sample. Try again.</div>`; }
   }));
 }
 loadSamples();
 
 $("#owner").addEventListener("click", () => (pass() ? loadHistory() : ownerPanel()));
-if (pass()) loadHistory();
