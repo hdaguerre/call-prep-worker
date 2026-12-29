@@ -133,6 +133,10 @@ again, behind a passcode stored as a Worker secret. Without the secret, history 
 whether the owner or a visitor ran it. Owner briefs skip the daily cap and never read or write the public cache, so
 a fresh run can't overwrite what visitors see.
 
+**Sample briefs:** a row on the page opens six briefs saved on Dec 29 (static snapshots in
+[public/samples/](public/samples/)), so a visitor can see real output without spending a run or waiting for one.
+They're copies, read-only, and separate from the private history.
+
 ## What it isn't
 
 - Not usage data. A homepage says what a company claims, not what it runs or how much it spends.

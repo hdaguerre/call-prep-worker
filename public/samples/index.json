@@ -1,0 +1,32 @@
+[
+ {
+  "host": "creatify.ai",
+  "score": 100,
+  "kind": "buyer"
+ },
+ {
+  "host": "veed.io",
+  "score": 100,
+  "kind": "hybrid"
+ },
+ {
+  "host": "synthesia.io",
+  "score": 100,
+  "kind": "buyer"
+ },
+ {
+  "host": "invideo.io",
+  "score": 85,
+  "kind": "buyer"
+ },
+ {
+  "host": "pixai.art",
+  "score": 85,
+  "kind": "buyer"
+ },
+ {
+  "host": "synthesia.com",
+  "score": 0,
+  "kind": "buyer"
+ }
+]

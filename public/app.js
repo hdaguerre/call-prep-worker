@@ -54,14 +54,14 @@ function points(reason) {
   return rows.length ? `<ul class="points">${rows.map((m) => `<li><b>+${esc(m[2])}</b>${esc(m[1])}</li>`).join("")}</ul>` : `<ul class="points"><li class="none">${esc(reason)}</li></ul>`;
 }
 
-// savedAt marks a brief opened from history, so it isn't mistaken for a fresh one.
-function show(x, savedAt) {
+// savedAt marks a brief opened from history or the samples, so it isn't mistaken for a fresh one.
+function show(x, savedAt, tag = "Saved run") {
   const f = x.facts, fit = x.fit;
   const [vText, vClass] = verdict(fit);
   const quotes = [...(f.sells_inference || []).filter((s) => s.is_seller), ...(f.own_models || []).filter((o) => o.trains_own)];
   const ev = (items, fn) => (items.length ? `<ul class="ev">${items.map(fn).join("")}</ul>` : `<p class="empty">Nothing found on their pages.</p>`);
   $("#out").innerHTML = `<article class="card">
-    ${savedAt ? `<p class="saved">Saved run · ${esc(when(savedAt))}</p>` : ""}
+    ${savedAt ? `<p class="saved">${esc(tag)} · ${esc(when(savedAt))}</p>` : ""}
     <div class="top">
       <div><h2>${esc(x.hostname)}</h2><span class="verdict v-${vClass}">${esc(vText)}</span></div>
       <div class="score">${esc(fit.score)}<small>/100</small></div>
@@ -127,6 +127,27 @@ async function loadRuns(host) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }));
 }
+
+// Sample briefs: static snapshots in /samples/, opened read-only. Nothing here touches the private history.
+async function loadSamples() {
+  let index;
+  try { const r = await fetch("/samples/index.json"); if (!r.ok) return; index = await r.json(); } catch { return; }
+  if (!Array.isArray(index) || !index.length) return;
+  const row = $("#samples");
+  row.insertAdjacentHTML("beforeend", index.map((s) =>
+    `<button type="button" data-sample="${esc(s.host)}">${esc(s.host)} <span>${esc(s.score)}</span></button>`).join(""));
+  row.hidden = false;
+  row.querySelectorAll("[data-sample]").forEach((btn) => btn.addEventListener("click", async () => {
+    if ($("#b").disabled) return;
+    try {
+      const r = await fetch(`/samples/${encodeURIComponent(btn.dataset.sample)}.json`);
+      if (!r.ok) throw new Error();
+      const x = await r.json();
+      show(x, x.createdAt, "Sample brief");
+    } catch { $("#out").innerHTML = `<div class="err">Couldn't open that sample. Try again.</div>`; }
+  }));
+}
+loadSamples();
 
 $("#owner").addEventListener("click", () => (pass() ? loadHistory() : ownerPanel()));
 if (pass()) loadHistory();

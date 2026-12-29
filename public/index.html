@@ -36,6 +36,8 @@
   .try { margin:12px 0 0; color:var(--faint); font-size:13px; }
   .try button { padding:3px 10px; margin:0 0 0 6px; background:var(--card); border:1px solid var(--line); border-radius:99px; color:var(--ink); font:12.5px var(--mono); }
   .try button:hover { border-color:var(--accent); color:var(--accent); filter:none; }
+  #samples { margin-top:6px; line-height:2.1; }
+  #samples button span { margin-left:4px; color:var(--faint); }
   .status { margin:14px 2px 0; font:13px var(--mono); color:var(--mute); }
   .status::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:8px; animation:pulse 1s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity:.25; } }
@@ -116,6 +118,7 @@
     <label class="search"><span class="pre">https://</span><input id="d" name="domain" placeholder="photoroom.com" autocomplete="off" spellcheck="false" required aria-label="Company domain"><button id="b">Prep the call</button></label>
   </form>
   <p class="try">Try:<button type="button">photoroom.com</button><button type="button">picsart.com</button><button type="button">basecamp.com</button></p>
+  <p class="try" id="samples" hidden>Sample briefs, saved Dec 29:</p>
   <div id="out"></div>
   <section id="hist" class="card" hidden></section>
   <p class="note">A demo, not a sales tool in production: a homepage isn't usage data, nothing is written to a CRM, and no people data is collected. Source and method: <a href="https://github.com/hdaguerre/call-prep-worker">github.com/hdaguerre/call-prep-worker</a>. <button type="button" class="linkbtn" id="owner">Owner</button></p>
