@@ -57,4 +57,11 @@ describe("providersMentioned", () => {
   it("matches whole words only", () => {
     expect(providersMentioned("Built on FLUX and ElevenLabs. Influx of users. Swan lake.")).toEqual(["ElevenLabs", "Flux"]);
   });
+  it("ignores general AI vendors: a mention is usually an integration, not what runs their media", () => {
+    expect(providersMentioned("Use our MCP in Claude and ChatGPT. Works with OpenAI, Anthropic and Gemini.")).toEqual([]);
+  });
+  it("words the score reason as a mention, not as usage", () => {
+    const f: Facts = { ...empty, core_gen_media: [{ is_core: true, quote: q }] };
+    expect(score(f, ["Runway"]).reason).toContain("media models or providers mentioned on their site (+5)");
+  });
 });

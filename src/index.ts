@@ -25,7 +25,7 @@ export default {
     if (!parsed.ok) return json({ error: parsed.reason }, 400);
     const host = parsed.hostname.replace(/^www\./, "");
 
-    const cacheKey = `brief:v3:${host}`;
+    const cacheKey = `brief:v5:${host}`;
     const cached = await env.CACHE.get(cacheKey, "json");
     if (cached) return json({ ...(cached as object), cached: true });
 

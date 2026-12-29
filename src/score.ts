@@ -6,17 +6,18 @@
 //   usage-based pricing (per image, second, credit) ............. 10
 //   scale claim ("millions of ...") ............................. 5
 //   enterprise plan or sales motion ............................. 5
-//   names a model or inference provider on the site ............ 5
+//   mentions a media model or provider on the site ............. 5
 // API, pricing, scale, enterprise and provider points only count once some generative media is found:
 // they measure the volume of that use, not the company's size.
 // A company that sells inference and has no gen-media product of its own is a competitor or partner: scored 0.
 // One that does both (its own gen-media app plus a model API) is a hybrid: scored as a buyer, flagged to qualify first.
 import type { Facts, Modality } from "./types";
 
+// A mention, not proof of use. General AI vendors (OpenAI, Anthropic, Google) are left out: they mostly show up as integrations.
 export const PROVIDERS = [
-  "OpenAI", "DALL-E", "DALL·E", "GPT-4o", "Replicate", "fal.ai", "Stability AI", "Stable Diffusion", "SDXL",
+  "DALL-E", "DALL·E", "GPT-4o", "Replicate", "fal.ai", "Stability AI", "Stable Diffusion", "SDXL",
   "Midjourney", "ElevenLabs", "Runway", "Flux", "FLUX", "Black Forest Labs", "Kling", "Wan", "Veo", "Imagen",
-  "Gemini", "Anthropic", "Claude", "Ideogram", "Recraft", "Luma", "Pika", "Hailuo", "Seedance", "Seedream",
+  "Ideogram", "Recraft", "Luma", "Pika", "Hailuo", "Seedance", "Seedream",
 ];
 
 export function providersMentioned(corpus: string): string[] {
@@ -79,7 +80,7 @@ export function score(f: Facts, providers: string[]): Score {
   if (kinds.has("usage_pricing")) parts.push([10, "usage-based pricing"]);
   if (kinds.has("scale_claim")) parts.push([5, "claims scale"]);
   if (kinds.has("enterprise")) parts.push([5, "enterprise motion"]);
-  if (anyGenMedia && providers.length) parts.push([5, "names model providers"]);
+  if (anyGenMedia && providers.length) parts.push([5, "media models or providers mentioned on their site"]);
   const total = Math.min(100, parts.reduce((s, [n]) => s + n, 0));
   if (seller) parts.unshift([0, "also resells model access: qualify before pitching"]);
   const reason = parts.length ? parts.map(([n, t]) => (n ? `${t} (+${n})` : t)).join(", ") : "no generative media found on their pages";

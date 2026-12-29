@@ -31,6 +31,8 @@
   .foot { margin-top:18px; color:var(--mute); font-size:13px; border-top:1px dashed var(--line); padding-top:12px; }
   .note { margin-top:32px; color:var(--mute); font-size:13px; }
   a { color:var(--accent); }
+  .try { margin:10px 0 0; color:var(--mute); font-size:13px; }
+  .try button { padding:0; margin:0 0 0 6px; background:none; color:var(--accent); font-weight:400; font-size:13px; text-decoration:underline; }
 </style>
 </head>
 <body>
@@ -41,6 +43,7 @@
     <input id="d" name="domain" placeholder="photoroom.com" autocomplete="off" required>
     <button id="b">Prep the call</button>
   </form>
+  <p class="try">Try:<button type="button">photoroom.com</button><button type="button">picsart.com</button><button type="button">basecamp.com</button></p>
   <div id="out"></div>
   <p class="note">A demo, not a sales tool in production: a homepage isn't usage data, nothing is written to a CRM, and no people data is collected. Source and method: <a href="https://github.com/hdaguerre/call-prep-worker">github.com/hdaguerre/call-prep-worker</a>.</p>
 </main>
@@ -50,6 +53,12 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<"
 const label = { image_generation:"Image generation", image_editing:"Image editing", video:"Video", audio:"Audio / voice", llm:"LLM", "3d":"3D", media_processing:"Media processing", moderation:"Moderation" };
 const vol = { public_api:"Public API", developers:"Developers as users", usage_pricing:"Usage-based pricing", scale_claim:"Scale claim", enterprise:"Enterprise motion" };
 const list = (items, f) => items.length ? `<ul>${items.map(f).join("")}</ul>` : `<p class="reason">Nothing found on their pages.</p>`;
+
+document.querySelectorAll(".try button").forEach((t) => t.addEventListener("click", () => {
+  if ($("#b").disabled) return;
+  $("#d").value = t.textContent;
+  $("#f").requestSubmit();
+}));
 
 $("#f").addEventListener("submit", async (e) => {
   e.preventDefault();

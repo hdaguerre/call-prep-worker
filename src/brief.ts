@@ -18,8 +18,9 @@ export type Brief = {
 };
 
 export async function buildBrief(hostname: string, env: { OPENROUTER_API_KEY: string; MODEL: string }, fetcher: typeof fetch = fetch): Promise<Brief | { error: string }> {
-  const pages = await readSite(hostname, fetcher);
-  if (!pages.length) return { error: `Couldn't read https://${hostname}/ (no HTML page, blocked, or it redirects off-site).` };
+  const { pages, blocked } = await readSite(hostname, fetcher);
+  if (blocked) return { error: `${hostname} blocks automated readers, so there's no brief. Try a company whose site allows them.` };
+  if (!pages.length) return { error: `Couldn't read https://${hostname}/ (no HTML page, or it redirects off-site).` };
   const corpus = pages.map((p) => p.text).join("\n");
   const { facts: rawFacts, usage } = await extractFacts(hostname, pages, env.OPENROUTER_API_KEY, env.MODEL, fetcher);
   let dropped = 0;
