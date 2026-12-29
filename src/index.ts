@@ -1,7 +1,7 @@
 // Worker entry: serves the page (static assets), POST /api/brief, and the owner-only history routes.
 import { parseHostname } from "./domain";
 import { buildBrief } from "./brief";
-import { getRun, isOwner, listDomains, listRuns, saveRun } from "./history";
+import { deleteDomain, deleteRun, getRun, isOwner, listDomains, listRuns, saveRun } from "./history";
 
 export interface Env {
   ASSETS: Fetcher;
@@ -19,7 +19,9 @@ const NEED_PASSCODE = () => json({ error: "This needs the owner passcode." }, 40
 
 async function history(req: Request, env: Env, path: string): Promise<Response> {
   if (!env.HISTORY_PASSCODE) return json({ error: "Not found." }, 404);
-  if (req.method !== "GET") return json({ error: "Use GET." }, 405);
+  // DELETE works on one run or one domain's runs, never the whole history at once.
+  const del = req.method === "DELETE" && path !== "/api/history";
+  if (req.method !== "GET" && !del) return json({ error: "Use GET." }, 405);
   if (!(await isOwner(req, env.HISTORY_PASSCODE))) return NEED_PASSCODE();
   if (path === "/api/history") return json(await listDomains(env.CACHE));
   if (path.startsWith("/api/history/")) {
@@ -27,10 +29,18 @@ async function history(req: Request, env: Env, path: string): Promise<Response> 
     try { host = decodeURIComponent(path.slice("/api/history/".length)); } catch { return json({ error: "Not a domain." }, 400); }
     const parsed = parseHostname(host);
     if (!parsed.ok) return json({ error: parsed.reason }, 400);
-    return json(await listRuns(env.CACHE, parsed.hostname.replace(/^www\./, "")));
+    const bare = parsed.hostname.replace(/^www\./, "");
+    return del ? json({ deleted: await deleteDomain(env.CACHE, bare) }) : json(await listRuns(env.CACHE, bare));
+  }
+  let key: string;
+  try { key = decodeURIComponent(path.slice("/api/run/".length)); } catch { return json({ error: "Not a run." }, 400); }
+  if (del) {
+    let found;
+    try { found = await deleteRun(env.CACHE, key); } catch { return json({ error: "Not a run." }, 400); }
+    return found ? json({ deleted: 1 }) : json({ error: "No such run." }, 404);
   }
   let run;
-  try { run = await getRun(env.CACHE, decodeURIComponent(path.slice("/api/run/".length))); } catch { return json({ error: "Not a run." }, 400); }
+  try { run = await getRun(env.CACHE, key); } catch { return json({ error: "Not a run." }, 400); }
   return run ? json(run) : json({ error: "No such run." }, 404);
 }
 

@@ -99,11 +99,26 @@ async function loadHistory() {
   if (!r.ok) { localStorage.removeItem(KEY); return ownerPanel("History isn't switched on for this site."); }
   const list = await r.json();
   h.innerHTML = `<div class="head"><h3>Run history</h3><button type="button" class="linkbtn" id="lock">Lock</button></div>` +
-    (list.length ? `<table><tr><th>Domain</th><th>Latest score</th><th>Kind</th><th>Last run</th><th>By</th><th>Runs</th></tr>${list.map((d) =>
-      `<tr><td><button type="button" class="linkbtn" data-host="${esc(d.host)}">${esc(d.host)}</button></td><td>${esc(d.score)}</td><td>${esc(kindLabel(d.kind, d.score))}</td><td>${esc(when(d.createdAt))}</td><td>${esc(who(d.by))}</td><td>${esc(d.runs)}</td></tr>`).join("")}</table>`
+    (list.length ? `<table><tr><th>Domain</th><th>Latest score</th><th>Kind</th><th>Last run</th><th>By</th><th>Runs</th><th></th></tr>${list.map((d) =>
+      `<tr><td><button type="button" class="linkbtn" data-host="${esc(d.host)}">${esc(d.host)}</button></td><td>${esc(d.score)}</td><td>${esc(kindLabel(d.kind, d.score))}</td><td>${esc(when(d.createdAt))}</td><td>${esc(who(d.by))}</td><td>${esc(d.runs)}</td><td><button type="button" class="x" data-del-host="${esc(d.host)}" data-runs="${esc(d.runs)}" title="Delete every run of ${esc(d.host)}" aria-label="Delete every run of ${esc(d.host)}">×</button></td></tr>`).join("")}</table>`
       : `<p class="empty">No runs saved yet.</p>`) + `<div id="runs"></div>`;
   $("#lock").addEventListener("click", () => { localStorage.removeItem(KEY); h.hidden = true; h.innerHTML = ""; $("#out").innerHTML = ""; });
   h.querySelectorAll("[data-host]").forEach((btn) => btn.addEventListener("click", () => loadRuns(btn.dataset.host)));
+  h.querySelectorAll("[data-del-host]").forEach((btn) => btn.addEventListener("click", () => {
+    const { delHost: host, runs } = btn.dataset;
+    const what = runs === "1" ? `the saved run of ${host}` : `all ${runs} saved runs of ${host}`;
+    remove(`/api/history/${encodeURIComponent(host)}`, `Delete ${what}? This can't be undone.`);
+  }));
+}
+
+// Owner-only, behind the passcode on the server too. Deleting is permanent, so it always asks first.
+async function remove(path, question, host) {
+  if (!confirm(question)) return;
+  let r;
+  try { r = await fetch(path, { method: "DELETE", headers: authed() }); } catch { r = null; }
+  await loadHistory();
+  if (!r || !r.ok) { $("#runs").innerHTML = `<div class="err">Couldn't delete that. Try again.</div>`; return; }
+  if (host && $(`[data-host="${CSS.escape(host)}"]`)) loadRuns(host);
 }
 
 async function loadRuns(host) {
@@ -111,7 +126,9 @@ async function loadRuns(host) {
   if (!r.ok) return loadHistory();
   const runs = await r.json();
   $("#runs").innerHTML = `<h3>Runs of ${esc(host)}</h3><ul>${runs.map((x) =>
-    `<li><button type="button" class="linkbtn" data-key="${esc(x.key)}">${esc(when(x.createdAt))}</button> · ${esc(x.score)} · ${esc(kindLabel(x.kind, x.score))}${who(x.by) ? ` · ${esc(who(x.by))}` : ""}</li>`).join("")}</ul>`;
+    `<li><button type="button" class="linkbtn" data-key="${esc(x.key)}">${esc(when(x.createdAt))}</button> · ${esc(x.score)} · ${esc(kindLabel(x.kind, x.score))}${who(x.by) ? ` · ${esc(who(x.by))}` : ""} <button type="button" class="x" data-del-key="${esc(x.key)}" title="Delete this run" aria-label="Delete this run">×</button></li>`).join("")}</ul>`;
+  $("#runs").querySelectorAll("[data-del-key]").forEach((btn) => btn.addEventListener("click", () =>
+    remove(`/api/run/${encodeURIComponent(btn.dataset.delKey)}`, `Delete this run of ${host}? This can't be undone.`, host)));
   $("#runs").querySelectorAll("[data-key]").forEach((btn) => btn.addEventListener("click", async () => {
     const r = await fetch(`/api/run/${encodeURIComponent(btn.dataset.key)}`, { headers: authed() });
     if (!r.ok) return loadHistory();

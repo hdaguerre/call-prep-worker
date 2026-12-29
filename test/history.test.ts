@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { saveRun, listDomains, listRuns, getRun, isOwner } from "../src/history";
+import { saveRun, listDomains, listRuns, getRun, isOwner, deleteRun, deleteDomain } from "../src/history";
 import { fakeKV } from "./fake-kv";
 import type { Brief } from "../src/brief";
 
@@ -60,6 +60,45 @@ describe("saved runs", () => {
     const { kv } = fakeKV();
     await expect(getRun(kv, "cap:2026-12-29")).rejects.toThrow();
     await expect(getRun(kv, "brief:v6:a.com")).rejects.toThrow();
+  });
+});
+
+describe("deleting runs", () => {
+  it("removes one run and points the domain at the newest run left", async () => {
+    const { kv } = fakeKV();
+    vi.useFakeTimers();
+    vi.setSystemTime(1_000);
+    await saveRun(kv, "owner", brief("a.com", 40));
+    vi.setSystemTime(2_000);
+    const newest = await saveRun(kv, "visitor", brief("a.com", 90));
+    expect(await deleteRun(kv, newest)).toBe(true);
+    expect((await listRuns(kv, "a.com")).map((r) => r.score)).toEqual([40]);
+    expect(await listDomains(kv)).toMatchObject([{ host: "a.com", score: 40, by: "owner", runs: 1 }]);
+  });
+  it("drops the domain when its last run goes", async () => {
+    const { kv } = fakeKV();
+    const key = await saveRun(kv, "owner", brief("a.com", 40));
+    await deleteRun(kv, key);
+    expect(await listDomains(kv)).toEqual([]);
+  });
+  it("says so when the run isn't there", async () => {
+    const { kv } = fakeKV();
+    expect(await deleteRun(kv, "run:a.com:0000000000001-abcdef")).toBe(false);
+  });
+  it("refuses to delete keys that aren't runs", async () => {
+    const { kv, store } = fakeKV();
+    await kv.put("cap:2026-12-29", "3");
+    await expect(deleteRun(kv, "cap:2026-12-29")).rejects.toThrow();
+    expect(store.has("cap:2026-12-29")).toBe(true);
+  });
+  it("removes every run of a domain and leaves the others", async () => {
+    const { kv } = fakeKV();
+    await saveRun(kv, "owner", brief("a.com", 40));
+    await saveRun(kv, "owner", brief("a.com", 50));
+    await saveRun(kv, "owner", brief("a.co", 60));
+    expect(await deleteDomain(kv, "a.com")).toBe(2);
+    expect(await listRuns(kv, "a.com")).toEqual([]);
+    expect((await listDomains(kv)).map((d) => d.host)).toEqual(["a.co"]);
   });
 });
 

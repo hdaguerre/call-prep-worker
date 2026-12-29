@@ -54,6 +54,30 @@ export async function getRun(kv: KVNamespace, key: string): Promise<Brief | null
   return kv.get<Brief>(key, "json");
 }
 
+// Deleting is permanent. The domain summary is rebuilt from the runs left, skipping the deleted key in case
+// KV's list still shows it for a moment.
+export async function deleteRun(kv: KVNamespace, key: string): Promise<boolean> {
+  if (!RUN_KEY.test(key)) throw new Error("Not a run key.");
+  if ((await kv.get(key)) === null) return false;
+  await kv.delete(key);
+  const host = key.split(":")[1];
+  const left = (await listRuns(kv, host)).filter((r) => r.key !== key);
+  if (!left.length) await kv.delete(`domain:${host}`);
+  else {
+    const { key: _, ...latest } = left[0];
+    const domain: DomainSummary = { host, ...latest, runs: left.length };
+    await kv.put(`domain:${host}`, JSON.stringify(domain), { metadata: domain });
+  }
+  return true;
+}
+
+export async function deleteDomain(kv: KVNamespace, host: string): Promise<number> {
+  const runs = await listRuns(kv, host);
+  await Promise.all(runs.map((r) => kv.delete(r.key)));
+  await kv.delete(`domain:${host}`);
+  return runs.length;
+}
+
 // Both sides are hashed first, so the comparison takes the same time whatever the input's length.
 export async function isOwner(req: Request, passcode: string | undefined): Promise<boolean> {
   if (!passcode) return false;

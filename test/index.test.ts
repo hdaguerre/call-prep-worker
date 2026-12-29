@@ -151,3 +151,45 @@ describe("history routes", () => {
     expect((await s.call("/api/history/not a domain", { owner: true })).status).toBe(400);
   });
 });
+
+describe("deleting history", () => {
+  it("deletes one run", async () => {
+    const s = setup();
+    await s.brief({ domain: "a.com" }, true);
+    await s.brief({ domain: "a.com", fresh: true }, true);
+    const [key] = s.runKeys();
+    const r = await s.call(`/api/run/${encodeURIComponent(key)}`, { method: "DELETE", owner: true });
+    expect(r.status).toBe(200);
+    expect(s.runKeys()).not.toContain(key);
+    expect(s.runKeys()).toHaveLength(1);
+  });
+  it("deletes every run of a domain", async () => {
+    const s = setup();
+    await s.brief({ domain: "a.com" }, true);
+    await s.brief({ domain: "b.com" }, true);
+    const r = await s.call("/api/history/www.a.com", { method: "DELETE", owner: true });
+    expect(await r.json()).toEqual({ deleted: 1 });
+    expect(s.runKeys().every((k) => k.startsWith("run:b.com:"))).toBe(true);
+    expect(s.store.has("domain:a.com")).toBe(false);
+  });
+  it.each(["/api/history/a.com", "/api/run/run%3Aa.com%3A0000000000001-abcdef"])("DELETE %s needs the passcode", async (path) => {
+    const s = setup();
+    await s.brief({ domain: "a.com" }, true);
+    expect((await s.call(path, { method: "DELETE" })).status).toBe(401);
+    expect(s.runKeys()).toHaveLength(1);
+  });
+  it("returns 404 when deleting a run that doesn't exist", async () => {
+    const s = setup();
+    expect((await s.call(`/api/run/${encodeURIComponent("run:a.com:0000000000001-abcdef")}`, { method: "DELETE", owner: true })).status).toBe(404);
+  });
+  it("won't delete keys that aren't runs", async () => {
+    const s = setup();
+    s.store.set("cap:2026-12-29", { value: "3" });
+    expect((await s.call(`/api/run/${encodeURIComponent("cap:2026-12-29")}`, { method: "DELETE", owner: true })).status).toBe(400);
+    expect(s.store.has("cap:2026-12-29")).toBe(true);
+  });
+  it("won't delete the whole history in one call", async () => {
+    const s = setup();
+    expect((await s.call("/api/history", { method: "DELETE", owner: true })).status).toBe(405);
+  });
+});

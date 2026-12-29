@@ -135,12 +135,13 @@ read and the model is about to run, so a dead or blocked domain costs nothing. T
 limit, which is the real spend guard, because the KV counter isn't atomic and a burst can overshoot it. A brief costs
 about $0.002. The page ships with a strict Content-Security-Policy (scripts from the same origin only).
 
-**Run history:** every brief is saved with no expiry. The owner can list past runs, open any of them and run a domain
-again, behind a passcode stored as a Worker secret. Without the secret, history stays switched off. Each run records
+**Run history:** every brief is saved with no expiry. The owner can list past runs, open any of them, run a domain
+again, and delete one run or all of a domain's runs (after a confirm; deleting is permanent), behind a passcode
+stored as a Worker secret. Without the secret, history stays switched off. Each run records
 whether the owner or a visitor ran it. Owner briefs skip the daily cap and never read or write the public cache, so
 a fresh run can't overwrite what visitors see.
 
-**Sample briefs:** a row on the page opens six briefs saved on Dec 29 (static snapshots in
+**Sample briefs:** a row on the page opens five briefs saved on Dec 29 (static snapshots in
 [public/samples/](public/samples/)), so a visitor can see real output without spending a run or waiting for one.
 They're copies, read-only, and separate from the private history.
 

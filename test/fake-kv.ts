@@ -1,4 +1,4 @@
-// In-memory stand-in for the parts of Workers KV the app uses: get, put with metadata, list with prefix and cursor.
+// In-memory stand-in for the parts of Workers KV the app uses: get, put with metadata, delete, list with prefix and cursor.
 type Entry = { value: string; metadata?: unknown };
 
 export function fakeKV(pageSize = 1000) {
@@ -11,6 +11,9 @@ export function fakeKV(pageSize = 1000) {
     },
     async put(key: string, value: string, opts?: { metadata?: unknown }) {
       store.set(key, { value, metadata: opts?.metadata });
+    },
+    async delete(key: string) {
+      store.delete(key);
     },
     async list({ prefix = "", cursor }: { prefix?: string; cursor?: string } = {}) {
       const names = [...store.keys()].filter((k) => k.startsWith(prefix)).sort();
