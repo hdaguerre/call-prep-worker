@@ -36,3 +36,24 @@ describe("parseFacts", () => {
     expect(parseFacts(raw).own_models).toEqual([{ trains_own: true, quote: "We build our own foundational models" }]);
   });
 });
+
+describe("reply size", () => {
+  it("leaves room for a long answer", async () => {
+    let sent: any;
+    const f = (async (_u: any, init: any) => { sent = JSON.parse(init.body); return reply(good); }) as unknown as typeof fetch;
+    await extractFacts("a.com", [{ url: "https://a.com/", text: "t" }], "k", "m", f);
+    expect(sent.max_tokens).toBe(4000);
+    expect(sent.messages[0].content).toMatch(/modalities: at most 8 items/);
+    expect(sent.messages[0].content).toMatch(/volume: at most 6 items/);
+  });
+  it("keeps at most 8 modalities and 6 volume signals", () => {
+    const many = (n: number, f: (i: number) => object) => Array.from({ length: n }, (_, i) => f(i));
+    const raw = JSON.stringify({
+      modalities: many(12, (i) => ({ modality: "video", quote: `q${i}` })),
+      volume: many(10, (i) => ({ kind: "enterprise", quote: `q${i}` })),
+    });
+    const facts = parseFacts(raw);
+    expect(facts.modalities).toHaveLength(8);
+    expect(facts.volume).toHaveLength(6);
+  });
+});

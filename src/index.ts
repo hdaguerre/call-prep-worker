@@ -51,7 +51,7 @@ export default {
     const fresh = body?.fresh === true;
     if (fresh && !(await isOwner(req, env.HISTORY_PASSCODE))) return NEED_PASSCODE();
 
-    const cacheKey = `brief:v6:${host}`;
+    const cacheKey = `brief:v8:${host}`;
     if (!fresh) {
       const cached = await env.CACHE.get(cacheKey, "json");
       if (cached) return json({ ...(cached as object), cached: true });

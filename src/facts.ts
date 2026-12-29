@@ -32,16 +32,17 @@ Rules:
 - Every item carries a quote copied character for character from the pages. If you can't quote it, leave it out.
 - what_they_ship: at most 2 items.
 - core_gen_media: one item. is_core is true only if generating or transforming images, video, audio or 3D with AI is what users come for, not a side feature.
-- modalities: only modalities their product actually uses AI for. image_generation, image_editing, video, audio (voice, music, lip sync), llm (text generation), 3d, media_processing (upscaling, background removal), moderation (moderating user media).
-- volume: public_api (they offer an API), developers (developers are users), usage_pricing (priced per image, second, credit or call), scale_claim (numbers of users or generations), enterprise (enterprise plan or sales).
+- modalities: at most 8 items, one per modality. Only modalities their product actually uses AI for. image_generation, image_editing, video, audio (voice, music, lip sync), llm (text generation), 3d, media_processing (upscaling, background removal), moderation (moderating user media).
+- volume: at most 6 items. public_api (they offer an API), developers (developers are users), usage_pricing (priced per image, second, credit or call), scale_claim (numbers of users or generations), enterprise (enterprise plan or sales).
 - sells_inference: one item. is_seller is true only if the company sells model inference, GPU compute or a model API to other companies as its business (an inference provider). A company that uses AI inside its own app is not a seller.
-- own_models: one item. trains_own is true only if the company says it builds or trains its own foundation models AND sells developers access to them (an API to its own models) as a main product. Fine-tuning for customers, custom models for one client, or running other companies' models doesn't count.
+- own_models: one item. trains_own is true only if selling access to the company's own foundation models (an API to models it trained) is its main business, the way a model lab sells its models. It is false when the company's main product is an app or a platform, even if it has a model of its own among others it offers. Fine-tuning for customers, custom models for one client, or running other companies' models doesn't count.
 - Report nothing you'd have to guess. Empty arrays are fine.`;
 
 export type Usage = { tokens: number; costUsd: number | null };
 
 export async function extractFacts(hostname: string, pages: Page[], apiKey: string, model: string, fetcher: typeof fetch = fetch): Promise<{ facts: Facts; usage: Usage }> {
   // Two attempts: a 429/5xx or a cut-off JSON answer gets one retry, anything else fails at once.
+  // Lists are capped in the prompt and max_tokens leaves room: busy sites (picsart.com) used to cut the reply off.
   let lastError: unknown;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
@@ -66,7 +67,7 @@ async function callOnce(hostname: string, pages: Page[], apiKey: string, model: 
     body: JSON.stringify({
       model,
       temperature: 0,
-      max_tokens: 2000,
+      max_tokens: 4000,
       usage: { include: true },
       response_format: { type: "json_schema", json_schema: { name: "facts", strict: true, schema: SCHEMA } },
       messages: [
@@ -90,8 +91,8 @@ export function parseFacts(raw: string): Facts {
   return {
     what_they_ship: arr(json.what_they_ship).filter((i: any) => typeof i.claim === "string").slice(0, 2),
     core_gen_media: arr(json.core_gen_media).filter((i: any) => typeof i.is_core === "boolean").slice(0, 1),
-    modalities: arr(json.modalities).filter((i: any) => (MODALITIES as readonly string[]).includes(i.modality)),
-    volume: arr(json.volume).filter((i: any) => (VOLUME_KINDS as readonly string[]).includes(i.kind)),
+    modalities: arr(json.modalities).filter((i: any) => (MODALITIES as readonly string[]).includes(i.modality)).slice(0, 8),
+    volume: arr(json.volume).filter((i: any) => (VOLUME_KINDS as readonly string[]).includes(i.kind)).slice(0, 6),
     sells_inference: arr(json.sells_inference).filter((i: any) => typeof i.is_seller === "boolean").slice(0, 1),
     own_models: arr(json.own_models).filter((i: any) => typeof i.trains_own === "boolean").slice(0, 1),
   };
